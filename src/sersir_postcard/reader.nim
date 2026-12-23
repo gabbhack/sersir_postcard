@@ -1,0 +1,149 @@
+## One-pass positional reader over stable bytes. Discard it after failure.
+import std/unicode
+import sersir
+import sersir/binary
+include boundary
+
+const DefaultPostcardLimits* = DecodeLimits(maxTotalItems: 1_000_000)
+
+type PostcardReader* = object
+  input: openArray[byte]
+  limits: DecodeLimits
+  pos, depth, options, width: int
+  lend: bool
+
+proc reader*(input: openArray[byte]; limits = DefaultPostcardLimits): PostcardReader {.raises: SerdeFailure.} =
+  limits.checkLimits()
+  if input.len > limits.maxInputBytes: reject(outOfRange, "input too large")
+  result = PostcardReader(input: input, limits: limits)
+
+func position*(d: PostcardReader): int = d.pos
+
+proc octet(d: var PostcardReader): byte {.raises: SerdeFailure.} =
+  if d.pos >= d.input.len: reject(invalidSyntax, "truncated input")
+  result = d.input[d.pos]
+  inc d.pos
+
+proc flag(d: var PostcardReader): bool {.raises: SerdeFailure.} =
+  let n = d.octet()
+  if n > 1: reject(invalidValue, "expected a zero or one flag")
+  result = n == 1
+
+proc readBool*(d: var PostcardReader): bool {.raises: SerdeFailure.} =
+  d.options = 0
+  result = d.flag()
+
+proc readPresence*(d: var PostcardReader): bool {.framedPresence, raises: SerdeFailure.} =
+  result = d.flag()
+  presence(d.options, result)
+
+proc readUInt*(d: var PostcardReader): uint64 {.raises: SerdeFailure.} =
+  d.options = 0
+  result = 0
+  var shift = 0
+  while true:
+    let b = d.octet()
+    if shift == 63 and b > 1: reject(outOfRange, "varint exceeds 64 bits")
+    result = result or (uint64(b and 127) shl shift)
+    if b < 128:
+      if b == 0 and shift != 0: reject(invalidSyntax, "non-minimal varint")
+      return
+    shift += 7
+
+proc readInt*(d: var PostcardReader): int64 {.raises: SerdeFailure.} =
+  let n = d.readUInt()
+  let half = int64(n shr 1)
+  result = if (n and 1) == 0: half else: not half
+
+proc littleEndian(d: var PostcardReader; width: int): uint64 {.raises: SerdeFailure.} =
+  d.options = 0
+  result = 0
+  for i in 0 ..< width:
+    result = result or (uint64(d.octet()) shl (i * 8))
+
+proc readFloat*[F: SomeFloat](d: var PostcardReader; t: typedesc[F]): F {.untyped, raises: SerdeFailure.} =
+  when F is float32: result = cast[float32](uint32(d.littleEndian(4)))
+  else: result = cast[float64](d.littleEndian(8))
+
+proc length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
+  let n = d.readUInt()
+  if n > uint64(limit): reject(outOfRange, "length exceeds limit")
+  result = int(n)
+
+proc bytes(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
+  let n = d.length(d.limits.maxBinaryBytes)
+  result = span(d.input, d.pos, n)
+  d.pos += n
+
+proc text(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
+  let n = d.length(d.limits.maxStringBytes)
+  let input = d.input.chars
+  result = span(input, d.pos, n)
+  if validateUtf8(input.slice(result)) != -1: reject(invalidSyntax, "invalid UTF-8")
+  d.pos += n
+
+proc readByteSpan*(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
+  if not d.lend: reject(unsupportedValue, "ByteSpan requires fromPostcardBorrowed")
+  result = d.bytes()
+proc readTextSpan*(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
+  if not d.lend: reject(unsupportedValue, "TextSpan requires fromPostcardBorrowed")
+  result = d.text()
+
+proc readBytes*(d: var PostcardReader): seq[byte] {.raises: SerdeFailure.} =
+  let part = d.bytes()
+  result = @(d.input.slice(part))
+proc readString*(d: var PostcardReader): string {.raises: SerdeFailure.} =
+  let part = d.text()
+  result = ""
+  result.add d.input.chars.slice(part)
+
+proc applyBytes*[R](d: var PostcardReader;
+    consume: proc (data: openArray[byte]): R {.raises: SerdeFailure.}): R {.raises: SerdeFailure.} =
+  let part = d.bytes()
+  result = consume(d.input.slice(part))
+proc applyChars*[R](d: var PostcardReader;
+    consume: proc (data: openArray[char]): R {.raises: SerdeFailure.}): R {.raises: SerdeFailure.} =
+  let part = d.text()
+  result = consume(d.input.chars.slice(part))
+
+proc container(d: var PostcardReader; arity: int): int {.raises: SerdeFailure.} =
+  if d.depth >= d.limits.maxDepth or d.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
+  result = d.length(d.limits.maxItems)
+  if result > d.limits.maxTotalItems: reject(outOfRange, "total item limit exceeded")
+  # Every value, including an empty record, occupies at least one byte.
+  if result > (d.input.len - d.pos) div arity: reject(invalidSyntax, "truncated container")
+  d.limits.maxTotalItems -= result
+  inc d.depth
+
+proc openSeq*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(1)
+proc nextElement*(d: var PostcardReader; index, count: int): bool = index < count
+proc closeSeq*(d: var PostcardReader) = dec d.depth
+proc openMap*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(2)
+proc nextKey*(d: var PostcardReader; index, count: int): bool = index < count
+proc nextValue*(d: var PostcardReader; index: int) = discard
+proc closeMap*(d: var PostcardReader) = dec d.depth
+proc openRecord*(d: var PostcardReader) {.raises: SerdeFailure.} =
+  d.width = d.container(1)
+proc nextField*(d: var PostcardReader; index, count: int): FieldKey {.raises: SerdeFailure.} =
+  # Check the schema before the first child can overwrite the pending width.
+  if index == 0 and d.width != count: reject(invalidValue, "unexpected record width")
+  if index < count: result = ByIndex(index: index)
+  else: result = NoField()
+proc closeRecord*(d: var PostcardReader) = dec d.depth
+
+proc finishRead*(d: var PostcardReader) {.raises: SerdeFailure.} =
+  if d.depth != 0 or d.options != 0 or d.pos == 0: reject(invalidSyntax, "incomplete message")
+  if d.pos != d.input.len: reject(trailingData, "trailing Postcard data")
+
+proc fromPostcard*[T: Deserializable[PostcardReader]](input: openArray[byte]; t: typedesc[T];
+    limits = DefaultPostcardLimits): T {.untyped, raises: SerdeFailure.} =
+  ## Decode one complete value with owned strings and byte sequences.
+  var d = reader(input, limits)
+  result = closed(decode[PostcardReader, T])(d, T)
+
+proc fromPostcardBorrowed*[T: Deserializable[PostcardReader]](input: openArray[byte]; t: typedesc[T];
+    limits = DefaultPostcardLimits): Borrowed[T, byte] {.untyped, raises: SerdeFailure.} =
+  ## Keep the input stable for the lifetime of the returned document.
+  var d = reader(input, limits)
+  d.lend = true
+  result = closed(decodeBorrowed[byte, PostcardReader, T])(input, d, T)
