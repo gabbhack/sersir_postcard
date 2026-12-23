@@ -1,13 +1,27 @@
 # sersir_postcard
 
+**[1.0.0-rc](sersir_postcard.nimble)** · [MIT](LICENSE)
+
 Compact positional binary records for [Sersir](https://github.com/gabbhack/sersir).
 The reader uses the target schema to decode each value once. Fields have
 no names on the wire. This Sersir dialect borrows ideas from Postcard.
 Rust Postcard uses a different wire format.
 
-Use Nimony `e5cbbd77` and the [pinned Protocol 2 core](.github/workflows/ci.yml).
-Keep the repositories side by side. From this checkout, compile an example
-with `nimony c -r --path:src --path:../sersir/src example.nim`.
+## Install
+
+With Nimony 0.6.5 (`e5cbbd77`), run in a new project directory:
+
+```sh
+echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
+pnak fetch
+```
+
+[Pnak](https://nimony.org/tools.html#pnak) fetches both `sersir_postcard` and the
+[Sersir core](https://github.com/gabbhack/sersir) together. In an existing
+project, add the dependency to its `.nimble` file instead. Refresh an existing
+`pnak.nif` with `pnak pin` before `pnak fetch`.
+
+Save the first example as `example.nim` and run `nimony c -r example.nim`.
 
 ## Send one record
 
@@ -116,6 +130,9 @@ flags, including in recursive transparent wrappers. The writer enforces the
 same hard depth ceiling. Decode budgets do not apply to writes.
 
 ## Verify
+
+For development, check out the [pinned core](.github/workflows/ci.yml)
+beside this repository and run from the adapter root:
 
 ```sh
 export SERSIR=../sersir NIMONY=../nimony/bin/nimony
