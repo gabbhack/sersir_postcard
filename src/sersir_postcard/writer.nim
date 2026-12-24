@@ -1,4 +1,5 @@
 ## Schema-directed writer. Container lengths are known before their children.
+{.feature: "staticContracts".}
 import std/unicode
 import sersir, sersir/binary
 import sersir/wirebits
