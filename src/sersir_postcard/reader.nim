@@ -2,6 +2,7 @@
 import std/unicode
 import sersir
 import sersir/binary
+import sersir/wirebits
 include boundary
 
 const DefaultPostcardLimits* = DecodeLimits(maxTotalItems: 1_000_000)
@@ -11,6 +12,9 @@ type PostcardReader* = object
   limits: DecodeLimits
   pos, depth, options, width: int
   lend: bool
+
+proc `=copy`(dest: var PostcardReader; src: PostcardReader) {.error.}
+proc `=dup`(src: PostcardReader): PostcardReader {.error.}
 
 proc reader*(input: openArray[byte]; limits = DefaultPostcardLimits): PostcardReader {.raises: SerdeFailure.} =
   limits.checkLimits()
@@ -62,8 +66,8 @@ proc littleEndian(d: var PostcardReader; width: int): uint64 {.raises: SerdeFail
     result = result or (uint64(d.octet()) shl (i * 8))
 
 proc readFloat*[F: SomeFloat](d: var PostcardReader; t: typedesc[F]): F {.raises: SerdeFailure.} =
-  when F is float32: result = F(cast[float32](uint32(d.littleEndian(4))))
-  else: result = F(cast[float64](d.littleEndian(8)))
+  when F is float32: result = F(fromBits(uint32(d.littleEndian(4))))
+  else: result = F(fromBits(d.littleEndian(8)))
 
 proc length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
   let n = d.readUInt()
@@ -141,7 +145,7 @@ proc fromPostcard*[T: Deserializable[PostcardReader]](input: openArray[byte]; t:
   var d = reader(input, limits)
   let value = deserialize(d, T)
   d.finishRead()
-  result = value
+  result = ensureMove(value)
 
 proc fromPostcardBorrowed*[T: Deserializable[PostcardReader]](input: openArray[byte]; t: typedesc[T];
     limits = DefaultPostcardLimits): Borrowed[T, byte] {.raises: SerdeFailure.} =
@@ -150,4 +154,4 @@ proc fromPostcardBorrowed*[T: Deserializable[PostcardReader]](input: openArray[b
   d.lend = true
   let value = deserialize(d, T)
   d.finishRead()
-  result = borrowed(input, value)
+  result = borrowed(input, ensureMove(value))

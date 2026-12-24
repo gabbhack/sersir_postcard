@@ -1,6 +1,7 @@
 ## Schema-directed writer. Container lengths are known before their children.
 import std/unicode
 import sersir, sersir/binary
+import sersir/wirebits
 include boundary
 
 type PostcardWriter* = object
@@ -9,6 +10,9 @@ type PostcardWriter* = object
   case bound: bool
   of true: input: openArray[byte]
   else: discard
+
+proc `=copy`(dest: var PostcardWriter; src: PostcardWriter) {.error.}
+proc `=dup`(src: PostcardWriter): PostcardWriter {.error.}
 
 proc writer*(): PostcardWriter = PostcardWriter(bound: false)
 
@@ -32,8 +36,8 @@ proc writeUInt*(s: var PostcardWriter; x: uint64) =
 
 proc writeInt*(s: var PostcardWriter; x: int64) =
   # ZigZag in unsigned arithmetic, including low(int64).
-  let bits = cast[uint64](x) shl 1
-  s.writeUInt(if x < 0: not bits else: bits)
+  if x < 0: s.writeUInt((uint64(not x) shl 1) or 1'u64)
+  else: s.writeUInt(uint64(x) shl 1)
 
 proc littleEndian(s: var PostcardWriter; bits: uint64; width: int) =
   s.options = 0
@@ -41,8 +45,8 @@ proc littleEndian(s: var PostcardWriter; bits: uint64; width: int) =
     s.buf.add byte((bits shr (i * 8)) and 255)
 
 proc writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) =
-  when F is float32: s.littleEndian(uint64(cast[uint32](x)), 4)
-  else: s.littleEndian(cast[uint64](x), 8)
+  when F is float32: s.littleEndian(uint64(floatBits(float32(x))), 4)
+  else: s.littleEndian(floatBits(float64(x)), 8)
 
 proc writeChars*(s: var PostcardWriter; x: openArray[char]) {.raises: SerdeFailure.} =
   if validateUtf8(x) != -1: reject(invalidValue, "invalid UTF-8")
