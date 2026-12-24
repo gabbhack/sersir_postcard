@@ -1,5 +1,5 @@
-when SersirProtocolVersion != 2:
-  {.error: "sersir_postcard requires Sersir Protocol 2".}
+when SersirProtocolVersion != 3:
+  {.error: "sersir_postcard requires Sersir Protocol 3".}
 
 const MaxDepth = 128
 

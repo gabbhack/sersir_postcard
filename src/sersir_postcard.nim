@@ -4,6 +4,6 @@ from sersir import serialize, deserialize, diagnostic, SerdeError, SerdeFailure,
 from sersir/binary import `[]`
 from sersir/protocol import DecodeLimits
 from sersir_postcard/reader import fromPostcard, fromPostcardBorrowed, DefaultPostcardLimits
-from sersir_postcard/writer import toPostcard, serialize
+from sersir_postcard/writer import toPostcard, toPostcardInto, serialize
 export serialize, deserialize, diagnostic, SerdeError, SerdeFailure, ByteSpan, TextSpan, Borrowed, `[]`,
-  DecodeLimits, DefaultPostcardLimits, toPostcard, fromPostcard, fromPostcardBorrowed
+  DecodeLimits, DefaultPostcardLimits, toPostcard, toPostcardInto, fromPostcard, fromPostcardBorrowed
