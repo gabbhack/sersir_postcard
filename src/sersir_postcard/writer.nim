@@ -40,7 +40,7 @@ proc littleEndian(s: var PostcardWriter; bits: uint64; width: int) =
   for i in 0 ..< width:
     s.buf.add byte((bits shr (i * 8)) and 255)
 
-proc writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) {.untyped.} =
+proc writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) =
   when F is float32: s.littleEndian(uint64(cast[uint32](x)), 4)
   else: s.littleEndian(cast[uint64](x), 8)
 
@@ -86,12 +86,14 @@ proc finishWrite*(s: var PostcardWriter): seq[byte] {.raises: SerdeFailure.} =
   if s.depth != 0 or s.options != 0 or s.buf.len == 0: reject(invalidValue, "incomplete message")
   result = move(s.buf)
 
-proc toPostcard*[T: Serializable[PostcardWriter]](value: T): seq[byte] {.untyped, raises: SerdeFailure.} =
+proc toPostcard*[T: Serializable[PostcardWriter]](value: T): seq[byte] {.raises: SerdeFailure.} =
   ## Encode one owned value. Return no partial output on failure.
   var s = writer()
-  result = closed(encode[seq[byte], PostcardWriter, T])(s, value)
+  serialize(s, value)
+  result = s.finishWrite()
 
-proc toPostcard*[T: Serializable[PostcardWriter]](doc: Borrowed[T, byte]): seq[byte] {.untyped, raises: SerdeFailure.} =
+proc toPostcard*[T: Serializable[PostcardWriter]](doc: Borrowed[T, byte]): seq[byte] {.raises: SerdeFailure.} =
   ## Resolve text and byte spans against their source document.
   var s = boundWriter(doc.source)
-  result = closed(encode[seq[byte], PostcardWriter, T])(s, doc.value)
+  serialize(s, doc.value)
+  result = s.finishWrite()
