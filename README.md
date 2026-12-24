@@ -39,9 +39,15 @@ try:
   let row = fromPostcard(wire, Reading)
   assert row.channel == 7 and row.delta == -2 and row.label == "OK"
   assert toPostcard(row) == wire
+  var output: seq[byte] = @[]
+  toPostcardInto(output, row)
+  assert output == wire
 except SerdeFailure as failure:
   panic diagnostic(failure).message
 ```
+
+`toPostcardInto` reuses a separate destination, also for borrowed documents.
+A failed write leaves it empty. Never alias it with the input.
 
 The first byte counts three fields. The next two encode channel 7 and
 delta −2. The last three carry two bytes of UTF-8. Both peers must agree
@@ -142,7 +148,7 @@ export SERSIR=../sersir NIMONY=../nimony/bin/nimony
 
 The suite runs semantic checks, C and native in debug and release, and
 negative borrow probes. [Conformance tests](tests/tconformance.nim)
-cover Protocol 2 framing, maps and bytes. The optional cross-signedness
+cover Protocol 3 framing, maps and bytes. The optional cross-signedness
 profile assumes a self-describing number. Here `01` means unsigned 1 or
 signed −1 depending on the schema. [Wire fixtures](tests/twire.nim)
 check both interpretations, numeric bounds, malformed lengths and truncation.
