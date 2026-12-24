@@ -17,7 +17,7 @@ proc `=dup`(src: PostcardWriter): PostcardWriter {.error.}
 
 func writer*(): PostcardWriter = PostcardWriter(bound: false)
 
-func boundWriter(input: openArray[byte]): PostcardWriter = PostcardWriter(bound: true, input: input)
+template boundWriter(source: openArray[byte]): PostcardWriter = PostcardWriter(bound: true, input: source)
 
 func writeBool*(s: var PostcardWriter; x: bool) =
   s.options = 0
