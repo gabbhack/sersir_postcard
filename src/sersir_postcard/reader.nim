@@ -1,5 +1,4 @@
 ## One-pass positional reader over stable bytes. Discard it after failure.
-import std/unicode
 import sersir
 import sersir/binary
 import sersir/wirebits
@@ -81,10 +80,7 @@ proc bytes(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
 
 proc text(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
   let n = d.length(d.limits.maxStringBytes)
-  let input = d.input.chars
-  result = span(input, d.pos, n)
-  if validateUtf8(input.slice(result)) != -1: reject(invalidSyntax, "invalid UTF-8")
-  d.pos += n
+  result = takeUtf8(d.input, d.pos, n)
 
 proc readByteSpan*(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
   if not d.lend: reject(unsupportedValue, "ByteSpan requires fromPostcardBorrowed")
