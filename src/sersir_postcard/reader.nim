@@ -15,32 +15,32 @@ type PostcardReader* = object
 proc `=copy`(dest: var PostcardReader; src: PostcardReader) {.error.}
 proc `=dup`(src: PostcardReader): PostcardReader {.error.}
 
-proc reader*(input: openArray[byte]; limits = DefaultPostcardLimits): PostcardReader {.raises: SerdeFailure.} =
+func reader*(input: openArray[byte]; limits = DefaultPostcardLimits): PostcardReader {.raises: SerdeFailure.} =
   limits.checkLimits()
   if input.len > limits.maxInputBytes: reject(outOfRange, "input too large")
   result = PostcardReader(input: input, limits: limits)
 
 func position*(d: PostcardReader): int = d.pos
 
-proc octet(d: var PostcardReader): byte {.raises: SerdeFailure.} =
+func octet(d: var PostcardReader): byte {.raises: SerdeFailure.} =
   if d.pos >= d.input.len: reject(invalidSyntax, "truncated input")
   result = d.input[d.pos]
   inc d.pos
 
-proc flag(d: var PostcardReader): bool {.raises: SerdeFailure.} =
+func flag(d: var PostcardReader): bool {.raises: SerdeFailure.} =
   let n = d.octet()
   if n > 1: reject(invalidValue, "expected a zero or one flag")
   result = n == 1
 
-proc readBool*(d: var PostcardReader): bool {.raises: SerdeFailure.} =
+func readBool*(d: var PostcardReader): bool {.raises: SerdeFailure.} =
   d.options = 0
   result = d.flag()
 
-proc readPresence*(d: var PostcardReader): bool {.framedPresence, raises: SerdeFailure.} =
+func readPresence*(d: var PostcardReader): bool {.framedPresence, raises: SerdeFailure.} =
   result = d.flag()
   presence(d.options, result)
 
-proc readUInt*(d: var PostcardReader): uint64 {.raises: SerdeFailure.} =
+func readUInt*(d: var PostcardReader): uint64 {.raises: SerdeFailure.} =
   d.options = 0
   result = 0
   var shift = 0
@@ -53,27 +53,27 @@ proc readUInt*(d: var PostcardReader): uint64 {.raises: SerdeFailure.} =
       return
     shift += 7
 
-proc readInt*(d: var PostcardReader): int64 {.raises: SerdeFailure.} =
+func readInt*(d: var PostcardReader): int64 {.raises: SerdeFailure.} =
   let n = d.readUInt()
   let half = int64(n shr 1)
   result = if (n and 1) == 0: half else: not half
 
-proc littleEndian(d: var PostcardReader; width: int): uint64 {.raises: SerdeFailure.} =
+func littleEndian(d: var PostcardReader; width: int): uint64 {.raises: SerdeFailure.} =
   d.options = 0
   result = 0
   for i in 0 ..< width:
     result = result or (uint64(d.octet()) shl (i * 8))
 
-proc readFloat*[F: SomeFloat](d: var PostcardReader; t: typedesc[F]): F {.raises: SerdeFailure.} =
+func readFloat*[F: SomeFloat](d: var PostcardReader; t: typedesc[F]): F {.raises: SerdeFailure.} =
   when F is float32: result = F(fromBits(uint32(d.littleEndian(4))))
   else: result = F(fromBits(d.littleEndian(8)))
 
-proc length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
+func length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
   let n = d.readUInt()
   if n > uint64(limit): reject(outOfRange, "length exceeds limit")
   result = int(n)
 
-proc bytes(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
+func bytes(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
   let n = d.length(d.limits.maxBinaryBytes)
   result = span(d.input, d.pos, n)
   d.pos += n
@@ -82,7 +82,7 @@ proc text(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
   let n = d.length(d.limits.maxStringBytes)
   result = takeUtf8(d.input, d.pos, n)
 
-proc readByteSpan*(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
+func readByteSpan*(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
   if not d.lend: reject(unsupportedValue, "ByteSpan requires fromPostcardBorrowed")
   result = d.bytes()
 proc readTextSpan*(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
@@ -106,7 +106,7 @@ proc applyChars*[R](d: var PostcardReader;
   let part = d.text()
   result = consume(d.input.chars.slice(part))
 
-proc container(d: var PostcardReader; arity: int): int {.raises: SerdeFailure.} =
+func container(d: var PostcardReader; arity: int): int {.raises: SerdeFailure.} =
   if d.depth >= d.limits.maxDepth or d.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
   result = d.length(d.limits.maxItems)
   if result > d.limits.maxTotalItems: reject(outOfRange, "total item limit exceeded")
@@ -115,23 +115,23 @@ proc container(d: var PostcardReader; arity: int): int {.raises: SerdeFailure.} 
   d.limits.maxTotalItems -= result
   inc d.depth
 
-proc openSeq*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(1)
-proc nextElement*(d: var PostcardReader; index, count: int): bool = index < count
-proc closeSeq*(d: var PostcardReader) = dec d.depth
-proc openMap*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(2)
-proc nextKey*(d: var PostcardReader; index, count: int): bool = index < count
-proc nextValue*(d: var PostcardReader; index: int) = discard
-proc closeMap*(d: var PostcardReader) = dec d.depth
-proc openRecord*(d: var PostcardReader) {.raises: SerdeFailure.} =
+func openSeq*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(1)
+func nextElement*(d: var PostcardReader; index, count: int): bool = index < count
+func closeSeq*(d: var PostcardReader) = dec d.depth
+func openMap*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(2)
+func nextKey*(d: var PostcardReader; index, count: int): bool = index < count
+func nextValue*(d: var PostcardReader; index: int) = discard
+func closeMap*(d: var PostcardReader) = dec d.depth
+func openRecord*(d: var PostcardReader) {.raises: SerdeFailure.} =
   d.width = d.container(1)
-proc nextField*(d: var PostcardReader; index, count: int): FieldKey {.raises: SerdeFailure.} =
+func nextField*(d: var PostcardReader; index, count: int): FieldKey {.raises: SerdeFailure.} =
   # Check the schema before the first child can overwrite the pending width.
   if index == 0 and d.width != count: reject(invalidValue, "unexpected record width")
   if index < count: result = ByIndex(index: index)
   else: result = NoField()
-proc closeRecord*(d: var PostcardReader) = dec d.depth
+func closeRecord*(d: var PostcardReader) = dec d.depth
 
-proc finishRead*(d: var PostcardReader) {.raises: SerdeFailure.} =
+func finishRead*(d: var PostcardReader) {.raises: SerdeFailure.} =
   if d.depth != 0 or d.options != 0 or d.pos == 0: reject(invalidSyntax, "incomplete message")
   if d.pos != d.input.len: reject(trailingData, "trailing Postcard data")
 
