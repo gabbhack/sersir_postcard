@@ -8,24 +8,31 @@ include boundary
 const DefaultPostcardLimits* = DecodeLimits(maxTotalItems: 1_000_000)
 
 type PostcardReader* = object
-  input: openArray[byte]
-  limits: DecodeLimits
+  bytes: openArray[byte]
+  budget: DecodeLimits
   pos, depth, options, width: int
   lend: bool
 
 proc `=copy`(dest: var PostcardReader; src: PostcardReader) {.error.}
 proc `=dup`(src: PostcardReader): PostcardReader {.error.}
 
-func reader*(input: openArray[byte]; limits = DefaultPostcardLimits): PostcardReader {.raises: SerdeFailure.} =
-  limits.checkLimits()
-  if input.len > limits.maxInputBytes: reject(outOfRange, "input too large")
-  result = PostcardReader(input: input, limits: limits)
+# Construct the cursor in place: the input is read-only, not the position.
+# Keep both arguments single-evaluation, even with custom budgets.
+func checkInput(d: PostcardReader) {.raises: SerdeFailure.} =
+  d.budget.checkLimits()
+  if d.bytes.len > d.budget.maxInputBytes: reject(outOfRange, "input too large")
+
+template reader*(input: openArray[byte]; limits: DecodeLimits = DefaultPostcardLimits): PostcardReader =
+  block:
+    var cursor = PostcardReader(bytes: input, budget: limits)
+    checkInput(cursor)
+    cursor
 
 func position*(d: PostcardReader): int = d.pos
 
 func octet(d: var PostcardReader): byte {.raises: SerdeFailure.} =
-  if d.pos < 0 or d.pos >= d.input.len: reject(invalidSyntax, "truncated input")
-  result = d.input[d.pos]
+  if d.pos < 0 or d.pos >= d.bytes.len: reject(invalidSyntax, "truncated input")
+  result = d.bytes[d.pos]
   inc d.pos
 
 func flag(d: var PostcardReader): bool {.raises: SerdeFailure.} =
@@ -74,50 +81,50 @@ func length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
   if n > uint64(limit): reject(outOfRange, "length exceeds limit")
   result = int(n)
 
-func bytes(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
-  let n = d.length(d.limits.maxBinaryBytes)
-  result = span(d.input, d.pos, n)
+func binary(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
+  let n = d.length(d.budget.maxBinaryBytes)
+  result = span(d.bytes, d.pos, n)
   d.pos += n
 
 proc text(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
-  let n = d.length(d.limits.maxStringBytes)
-  result = takeUtf8(d.input, d.pos, n)
+  let n = d.length(d.budget.maxStringBytes)
+  result = takeUtf8(d.bytes, d.pos, n)
 
 func readByteSpan*(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
   if not d.lend: reject(unsupportedValue, "ByteSpan requires fromPostcardBorrowed")
-  result = d.bytes()
+  result = d.binary()
 proc readTextSpan*(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
   if not d.lend: reject(unsupportedValue, "TextSpan requires fromPostcardBorrowed")
   result = d.text()
 
 proc readBytes*(d: var PostcardReader): seq[byte] {.raises: SerdeFailure.} =
-  let part = d.bytes()
-  result = @(d.input.slice(part))
+  let part = d.binary()
+  result = @(d.bytes.slice(part))
 proc readString*(d: var PostcardReader): string {.raises: SerdeFailure.} =
   let part = d.text()
   result = ""
-  result.add d.input.chars.slice(part)
+  result.add d.bytes.chars.slice(part)
 
 proc applyBytes*[R](d: var PostcardReader;
     consume: proc (data: openArray[byte]): R {.raises: SerdeFailure.}): R {.raises: SerdeFailure.} =
-  let part = d.bytes()
-  result = consume(d.input.slice(part))
+  let part = d.binary()
+  result = consume(d.bytes.slice(part))
 proc applyChars*[R](d: var PostcardReader;
     consume: proc (data: openArray[char]): R {.raises: SerdeFailure.}): R {.raises: SerdeFailure.} =
   let part = d.text()
-  result = consume(d.input.chars.slice(part))
+  result = consume(d.bytes.chars.slice(part))
 
 type ContainerKind = enum elements, pairsOfValues
 
 func container(d: var PostcardReader; kind: ContainerKind): int {.raises: SerdeFailure.} =
-  if d.depth >= d.limits.maxDepth or d.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
-  result = d.length(d.limits.maxItems)
-  if result > d.limits.maxTotalItems: reject(outOfRange, "total item limit exceeded")
+  if d.depth >= d.budget.maxDepth or d.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
+  result = d.length(d.budget.maxItems)
+  if result > d.budget.maxTotalItems: reject(outOfRange, "total item limit exceeded")
   # Every value, including an empty record, occupies at least one byte.
-  let remaining = d.input.len - d.pos
+  let remaining = d.bytes.len - d.pos
   let capacity = if kind == elements: remaining else: remaining div 2
   if result > capacity: reject(invalidSyntax, "truncated container")
-  d.limits.maxTotalItems -= result
+  d.budget.maxTotalItems -= result
   inc d.depth
 
 func openSeq*(d: var PostcardReader): ContainerSize {.raises: SerdeFailure.} = ExactCount(length: d.container(elements))
@@ -140,7 +147,7 @@ func closeRecord*(d: var PostcardReader) = dec d.depth
 
 func finishRead*(d: var PostcardReader) {.raises: SerdeFailure.} =
   if d.depth != 0 or d.options != 0 or d.pos == 0: reject(invalidSyntax, "incomplete message")
-  if d.pos != d.input.len: reject(trailingData, "trailing Postcard data")
+  if d.pos != d.bytes.len: reject(trailingData, "trailing Postcard data")
 
 proc fromPostcard*[T: Deserializable[PostcardReader]](input: openArray[byte]; t: typedesc[T];
     limits = DefaultPostcardLimits): T {.raises: SerdeFailure.} =
