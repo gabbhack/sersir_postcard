@@ -1,4 +1,5 @@
 ## One-pass positional reader over stable bytes. Discard it after failure.
+{.feature: "staticContracts".}
 import sersir
 import sersir/binary
 import sersir/wirebits
@@ -23,7 +24,7 @@ func reader*(input: openArray[byte]; limits = DefaultPostcardLimits): PostcardRe
 func position*(d: PostcardReader): int = d.pos
 
 func octet(d: var PostcardReader): byte {.raises: SerdeFailure.} =
-  if d.pos >= d.input.len: reject(invalidSyntax, "truncated input")
+  if d.pos < 0 or d.pos >= d.input.len: reject(invalidSyntax, "truncated input")
   result = d.input[d.pos]
   inc d.pos
 
@@ -106,24 +107,28 @@ proc applyChars*[R](d: var PostcardReader;
   let part = d.text()
   result = consume(d.input.chars.slice(part))
 
-func container(d: var PostcardReader; arity: int): int {.raises: SerdeFailure.} =
+type ContainerKind = enum elements, pairsOfValues
+
+func container(d: var PostcardReader; kind: ContainerKind): int {.raises: SerdeFailure.} =
   if d.depth >= d.limits.maxDepth or d.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
   result = d.length(d.limits.maxItems)
   if result > d.limits.maxTotalItems: reject(outOfRange, "total item limit exceeded")
   # Every value, including an empty record, occupies at least one byte.
-  if result > (d.input.len - d.pos) div arity: reject(invalidSyntax, "truncated container")
+  let remaining = d.input.len - d.pos
+  let capacity = if kind == elements: remaining else: remaining div 2
+  if result > capacity: reject(invalidSyntax, "truncated container")
   d.limits.maxTotalItems -= result
   inc d.depth
 
-func openSeq*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(1)
+func openSeq*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(elements)
 func nextElement*(d: var PostcardReader; index, count: int): bool = index < count
 func closeSeq*(d: var PostcardReader) = dec d.depth
-func openMap*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(2)
+func openMap*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(pairsOfValues)
 func nextKey*(d: var PostcardReader; index, count: int): bool = index < count
 func nextValue*(d: var PostcardReader; index: int) = discard
 func closeMap*(d: var PostcardReader) = dec d.depth
 func openRecord*(d: var PostcardReader) {.raises: SerdeFailure.} =
-  d.width = d.container(1)
+  d.width = d.container(elements)
 func nextField*(d: var PostcardReader; index, count: int): FieldKey {.raises: SerdeFailure.} =
   # Check the schema before the first child can overwrite the pending width.
   if index == 0 and d.width != count: reject(invalidValue, "unexpected record width")
