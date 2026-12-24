@@ -30,12 +30,12 @@ proc run() {.raises: SerdeFailure.} =
 
   let slices = [2'u8, 1, 120, 1, 255]
   var state = reader(slices)
-  assert state.openSeq() == 2 and state.position == 1
-  assert state.nextElement(0, 2)
+  assert state.openSeq().exactSize() == 2 and state.position == 1
+  assert state.nextElement(ElementPosition(0), ExactCount(length: 2))
   assert state.readChars(firstChar) == cast[uint](addr slices[2])
-  assert state.nextElement(1, 2)
+  assert state.nextElement(ElementPosition(1), ExactCount(length: 2))
   assert state.readByteSlice(firstByte) == cast[uint](addr slices[4])
-  assert not state.nextElement(2, 2)
+  assert not state.nextElement(ElementPosition(2), ExactCount(length: 2))
   state.closeSeq()
   state.finishRead()
 
@@ -49,7 +49,7 @@ proc run() {.raises: SerdeFailure.} =
   var input = newSeq[byte](129)
   for i in 0 ..< 128: input[i] = 1
   var deep = reader(input, DecodeLimits(maxDepth: 1000))
-  for i in 0 ..< 128: assert deep.openSeq() == 1
+  for i in 0 ..< 128: assert deep.openSeq().exactSize() == 1
   assert rejected(deep.openSeq()).kind == outOfRange
 
 try: run()
