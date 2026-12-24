@@ -77,14 +77,14 @@ func beginSeq*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} =
   if s.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
   inc s.depth
   s.writeUInt(uint64(count))
-func writeElement*(s: var PostcardWriter; index: int) = discard
+func writeElement*(s: var PostcardWriter; index: ElementPosition) = discard
 func endSeq*(s: var PostcardWriter) = dec s.depth
 func beginMap*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} = s.beginSeq(count)
-func writeKey*(s: var PostcardWriter; index: int) = discard
-func writeValue*(s: var PostcardWriter; index: int) = discard
+func writeKey*(s: var PostcardWriter; index: PairPosition) = discard
+func writeValue*(s: var PostcardWriter; index: PairPosition) = discard
 func endMap*(s: var PostcardWriter) = dec s.depth
 func beginRecord*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} = s.beginSeq(count)
-func writeField*(s: var PostcardWriter; index: int; name: string) = discard
+func writeField*(s: var PostcardWriter; index: RecordPosition; name: string) = discard
 func endRecord*(s: var PostcardWriter) = dec s.depth
 
 func finishWrite*(s: var PostcardWriter): seq[byte] {.raises: SerdeFailure.} =
