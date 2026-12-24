@@ -129,7 +129,7 @@ func container(d: var PostcardReader; kind: ContainerKind): int {.raises: SerdeF
 
 func openSeq*(d: var PostcardReader): ContainerSize {.raises: SerdeFailure.} = ExactCount(length: d.container(elements))
 func nextElement*(d: var PostcardReader; index: ElementPosition;
-    count: ContainerSize): bool {.raises: SerdeFailure.} = int(index) < count.exactSize()
+    count: ContainerSize): bool {.inline, raises: SerdeFailure.} = int(index) < count.exactSize()
 func closeSeq*(d: var PostcardReader) = dec d.depth
 func openMap*(d: var PostcardReader): ContainerSize {.raises: SerdeFailure.} = ExactCount(length: d.container(pairsOfValues))
 func nextKey*(d: var PostcardReader; index: PairPosition; count: ContainerSize): bool {.raises: SerdeFailure.} = int(
