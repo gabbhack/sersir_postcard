@@ -14,19 +14,19 @@ type PostcardWriter* = object
 proc `=copy`(dest: var PostcardWriter; src: PostcardWriter) {.error.}
 proc `=dup`(src: PostcardWriter): PostcardWriter {.error.}
 
-proc writer*(): PostcardWriter = PostcardWriter(bound: false)
+func writer*(): PostcardWriter = PostcardWriter(bound: false)
 
-proc boundWriter(input: openArray[byte]): PostcardWriter = PostcardWriter(bound: true, input: input)
+func boundWriter(input: openArray[byte]): PostcardWriter = PostcardWriter(bound: true, input: input)
 
-proc writeBool*(s: var PostcardWriter; x: bool) =
+func writeBool*(s: var PostcardWriter; x: bool) =
   s.options = 0
   s.buf.add byte(ord(x))
 
-proc writePresence*(s: var PostcardWriter; present: bool) {.raises: SerdeFailure.} =
+func writePresence*(s: var PostcardWriter; present: bool) {.raises: SerdeFailure.} =
   presence(s.options, present)
   s.buf.add byte(ord(present))
 
-proc writeUInt*(s: var PostcardWriter; x: uint64) =
+func writeUInt*(s: var PostcardWriter; x: uint64) =
   s.options = 0
   var n = x
   while n >= 128:
@@ -34,28 +34,28 @@ proc writeUInt*(s: var PostcardWriter; x: uint64) =
     n = n shr 7
   s.buf.add byte(n)
 
-proc writeInt*(s: var PostcardWriter; x: int64) =
+func writeInt*(s: var PostcardWriter; x: int64) =
   # ZigZag in unsigned arithmetic, including low(int64).
   if x < 0: s.writeUInt((uint64(not x) shl 1) or 1'u64)
   else: s.writeUInt(uint64(x) shl 1)
 
-proc littleEndian(s: var PostcardWriter; bits: uint64; width: int) =
+func littleEndian(s: var PostcardWriter; bits: uint64; width: int) =
   s.options = 0
   for i in 0 ..< width:
     s.buf.add byte((bits shr (i * 8)) and 255)
 
-proc writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) =
+func writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) =
   when F is float32: s.littleEndian(uint64(floatBits(float32(x))), 4)
   else: s.littleEndian(floatBits(float64(x)), 8)
 
-proc writeChars*(s: var PostcardWriter; x: openArray[char]) {.raises: SerdeFailure.} =
+func writeChars*(s: var PostcardWriter; x: openArray[char]) {.raises: SerdeFailure.} =
   if validateUtf8(x) != -1: reject(invalidValue, "invalid UTF-8")
   s.writeUInt(uint64(x.len))
   for c in x: s.buf.add byte(c)
 
-proc writeString*(s: var PostcardWriter; x: string) {.raises: SerdeFailure.} = s.writeChars(x)
+func writeString*(s: var PostcardWriter; x: string) {.raises: SerdeFailure.} = s.writeChars(x)
 
-proc writeBytes*(s: var PostcardWriter; x: openArray[byte]) =
+func writeBytes*(s: var PostcardWriter; x: openArray[byte]) =
   s.writeUInt(uint64(x.len))
   for b in x: s.buf.add b
 
@@ -71,22 +71,22 @@ proc serialize*(s: var PostcardWriter; x: TextSpan) {.raises: SerdeFailure.} =
   let input = s.input
   s.writeChars(input.chars.slice(x))
 
-proc beginSeq*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} =
+func beginSeq*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} =
   if count < 0: reject(outOfRange, "negative count")
   if s.depth >= MaxDepth: reject(outOfRange, "container depth exceeded")
   inc s.depth
   s.writeUInt(uint64(count))
-proc writeElement*(s: var PostcardWriter; index: int) = discard
-proc endSeq*(s: var PostcardWriter) = dec s.depth
-proc beginMap*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} = s.beginSeq(count)
-proc writeKey*(s: var PostcardWriter; index: int) = discard
-proc writeValue*(s: var PostcardWriter; index: int) = discard
-proc endMap*(s: var PostcardWriter) = dec s.depth
-proc beginRecord*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} = s.beginSeq(count)
-proc writeField*(s: var PostcardWriter; index: int; name: string) = discard
-proc endRecord*(s: var PostcardWriter) = dec s.depth
+func writeElement*(s: var PostcardWriter; index: int) = discard
+func endSeq*(s: var PostcardWriter) = dec s.depth
+func beginMap*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} = s.beginSeq(count)
+func writeKey*(s: var PostcardWriter; index: int) = discard
+func writeValue*(s: var PostcardWriter; index: int) = discard
+func endMap*(s: var PostcardWriter) = dec s.depth
+func beginRecord*(s: var PostcardWriter; count: int) {.raises: SerdeFailure.} = s.beginSeq(count)
+func writeField*(s: var PostcardWriter; index: int; name: string) = discard
+func endRecord*(s: var PostcardWriter) = dec s.depth
 
-proc finishWrite*(s: var PostcardWriter): seq[byte] {.raises: SerdeFailure.} =
+func finishWrite*(s: var PostcardWriter): seq[byte] {.raises: SerdeFailure.} =
   if s.depth != 0 or s.options != 0 or s.buf.len == 0: reject(invalidValue, "incomplete message")
   result = move(s.buf)
 
