@@ -143,7 +143,7 @@ beside this repository and run from the adapter root:
 ```sh
 export SERSIR=../sersir NIMONY=../nimony/bin/nimony
 "$SERSIR/tools/ci.sh" test .
-"$SERSIR/tools/ci.sh" bench .
+"$SERSIR/tools/ci.sh" bench .  # manual only, on a stable host
 ```
 
 The suite runs semantic checks, C and native in debug and release, and
