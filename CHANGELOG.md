@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Require Sersir Protocol 3. Upgrade the core and adapter together. Live
+  cursors and writers are move-only. The wire representation is unchanged.
+- Add `toPostcardInto` for owned and borrowed values. Use explicit
+  ZigZag arithmetic and checked container sizes.
+
 ## 1.0.0-rc
 
 - Add an MIT license and a Pnak manifest that pulls in Sersir.
