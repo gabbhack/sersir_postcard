@@ -120,19 +120,19 @@ func container(d: var PostcardReader; kind: ContainerKind): int {.raises: SerdeF
   d.limits.maxTotalItems -= result
   inc d.depth
 
-func openSeq*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(elements)
-func nextElement*(d: var PostcardReader; index, count: int): bool = index < count
+func openSeq*(d: var PostcardReader): ContainerSize {.raises: SerdeFailure.} = ExactCount(length: d.container(elements))
+func nextElement*(d: var PostcardReader; index: ElementPosition; count: ContainerSize): bool {.raises: SerdeFailure.} = int(index) < count.exactSize()
 func closeSeq*(d: var PostcardReader) = dec d.depth
-func openMap*(d: var PostcardReader): int {.raises: SerdeFailure.} = d.container(pairsOfValues)
-func nextKey*(d: var PostcardReader; index, count: int): bool = index < count
-func nextValue*(d: var PostcardReader; index: int) = discard
+func openMap*(d: var PostcardReader): ContainerSize {.raises: SerdeFailure.} = ExactCount(length: d.container(pairsOfValues))
+func nextKey*(d: var PostcardReader; index: PairPosition; count: ContainerSize): bool {.raises: SerdeFailure.} = int(index) < count.exactSize()
+func nextValue*(d: var PostcardReader; index: PairPosition) = discard
 func closeMap*(d: var PostcardReader) = dec d.depth
 func openRecord*(d: var PostcardReader) {.raises: SerdeFailure.} =
   d.width = d.container(elements)
-func nextField*(d: var PostcardReader; index, count: int): FieldKey {.raises: SerdeFailure.} =
+func nextField*(d: var PostcardReader; index: RecordPosition; count: int): FieldKey {.raises: SerdeFailure.} =
   # Check the schema before the first child can overwrite the pending width.
-  if index == 0 and d.width != count: reject(invalidValue, "unexpected record width")
-  if index < count: result = ByIndex(index: index)
+  if int(index) == 0 and d.width != count: reject(invalidValue, "unexpected record width")
+  if int(index) < count: result = ByIndex(index: index)
   else: result = NoField()
 func closeRecord*(d: var PostcardReader) = dec d.depth
 
