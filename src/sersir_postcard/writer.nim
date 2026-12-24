@@ -101,3 +101,22 @@ proc toPostcard*[T: Serializable[PostcardWriter]](doc: Borrowed[T, byte]): seq[b
   var s = boundWriter(doc.source)
   serialize(s, doc.value)
   result = s.finishWrite()
+
+func reuse(s: var PostcardWriter; output: var seq[byte]) =
+  output.setLen(0)
+  swap(s.buf, output)
+
+proc toPostcardInto*[T: Serializable[PostcardWriter]](output: var seq[byte]; value: T) {.raises: SerdeFailure.} =
+  ## Replace a separate output buffer. A failed write leaves it empty.
+  var s = writer()
+  s.reuse(output)
+  serialize(s, value)
+  output = s.finishWrite()
+
+proc toPostcardInto*[T: Serializable[PostcardWriter]](output: var seq[byte]; doc: Borrowed[T, byte])
+    {.raises: SerdeFailure.} =
+  ## Resolve spans in the document and reuse a separate output buffer.
+  var s = boundWriter(doc.source)
+  s.reuse(output)
+  serialize(s, doc.value)
+  output = s.finishWrite()

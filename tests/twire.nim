@@ -58,3 +58,18 @@ assert must(fromPostcard(wire, Message)) == sample
 for i in 0 ..< wire.len:
   let prefix = wire.toOpenArray(0, i-1)
   fails(prefix, Message, invalidSyntax)
+
+# Reuse a distinct buffer, including the borrowed document path.
+var output = @[13'u8, 24, 27]
+try:
+  toPostcardInto(output, 1'u64)
+  assert output == @[1'u8]
+  let doc = fromPostcardBorrowed([2'u8, 31, 32], ByteSpan)
+  toPostcardInto(output, doc)
+  assert output == @[2'u8, 31, 32]
+except SerdeFailure: assert false
+try:
+  toPostcardInto(output, "\xc0\x80")
+  assert false
+except SerdeFailure:
+  assert output.len == 0
