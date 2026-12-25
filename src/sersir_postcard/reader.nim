@@ -88,8 +88,7 @@ func length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
 
 func binary(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
   let n = d.length(d.view.budget.maxBinaryBytes)
-  result = span(d.view.bytes, d.pos, n)
-  d.pos += n
+  result = takeBytes(d.view.bytes, d.pos, n)
 
 proc text(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
   let n = d.length(d.view.budget.maxStringBytes)
