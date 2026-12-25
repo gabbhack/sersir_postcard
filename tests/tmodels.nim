@@ -4,7 +4,7 @@ import sersir, sersir/maps, sersir_postcard, checkcalls
 type
   Id {.serde(transparent).} = object
     raw: uint
-  Header = object
+  Header {.flattenable.} = object
     id: Id
   Event[T] {.serde.} = object
     case
