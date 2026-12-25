@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 · Protocol 4
+
+- Require Sersir Protocol 4 (`PositionalLayout`, `PositionalField`, `{.framedPresence.}`).
+  Named-only schemas (`tag`/`content`, `untagged`, `omitNone`, `skipSerializeIf`) and
+  `KindReader` codecs are statically rejected at specialization time.
+- Adopt shared `sersir/binary.takeBytes` length-check helper while keeping Postcard
+  cursor, varint decoding and `DefaultPostcardLimits` separate.
+- Add standalone Pnak verification (`tests/pnak.sh`, `tests/installed.nim`) and
+  pinned CI step.
+
 ## Unreleased
 
 - Require Sersir Protocol 3. Upgrade the core and adapter together. Live
