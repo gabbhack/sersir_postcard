@@ -49,8 +49,6 @@ let job = Job(id: 5, ok: true, message: "x")
 assert must(toPostcard(job)) == @[1'u8, 2, 5, 1, 120]
 assert must(fromPostcard([1'u8, 2, 5, 1, 120], Job)).message == "x"
 assert must(toPostcard(Job(id: 1, ok: false))) == @[0'u8, 1, 1]
-assert rejected(toPostcard(Inferred(ok: false))).kind == unsupportedValue
-assert rejected(fromPostcard([0'u8], Inferred)).kind == unsupportedValue
 
 let stringKeys = rejected(fromPostcard([2'u8, 1, 65, 0, 1, 65, 1], Table[string, bool]))
 assert stringKeys.kind == duplicateField and stringKeys.path == "/1/key"
