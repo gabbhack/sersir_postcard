@@ -34,7 +34,7 @@ let badText = rejected(fromPostcard([3'u8, 7, 0, 0, 1, 255], Envelope[int]))
 assert badText.kind == invalidSyntax and badText.path == "/a~1~0"
 
 type
-  Job = object
+  Job {.serde.} = object
     id: uint
     case ok: bool
     of true: message: string
@@ -44,7 +44,6 @@ type
     of true: message: string
     else: discard
 
-deriveSerde(Job)
 let job = Job(id: 5, ok: true, message: "x")
 assert must(toPostcard(job)) == @[1'u8, 2, 5, 1, 120]
 assert must(fromPostcard([1'u8, 2, 5, 1, 120], Job)).message == "x"
