@@ -148,7 +148,7 @@ export SERSIR=../sersir NIMONY=../nimony/bin/nimony
 
 The suite runs semantic checks, C and native in debug and release, and
 negative borrow probes. [Conformance tests](tests/tconformance.nim)
-cover Protocol 3 framing, maps and bytes. The optional cross-signedness
+cover Protocol 4 framing, maps and bytes. The optional cross-signedness
 profile assumes a self-describing number. Here `01` means unsigned 1 or
 signed −1 depending on the schema. [Wire fixtures](tests/twire.nim)
 check both interpretations, numeric bounds, malformed lengths and truncation.
