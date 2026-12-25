@@ -77,3 +77,19 @@ proc parse(): openArray[char] =
 try: discard parse()
 except SerdeFailure: discard
 NIM
+reject untaggedWrite 'sersir: this schema requires a named record format' <<'NIM'
+import sersir, sersir_postcard
+type Inferred {.serde.} = object
+  case ok {.untagged.}: bool
+  of true: message: string
+  else: discard
+discard toPostcard(Inferred(ok: false))
+NIM
+reject untaggedRead 'sersir: this schema requires a named record format' <<'NIM'
+import sersir, sersir_postcard
+type Inferred {.serde.} = object
+  case ok {.untagged.}: bool
+  of true: message: string
+  else: discard
+discard fromPostcard([0'u8], Inferred)
+NIM
