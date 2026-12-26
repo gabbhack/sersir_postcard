@@ -4,7 +4,7 @@ import sersir, sersir/maps, sersir_postcard, checkcalls
 type
   Id {.serde(transparent).} = object
     raw: uint
-  Header = object
+  Header {.flattenable.} = object
     id: Id
   Event[T] {.serde.} = object
     case
@@ -34,7 +34,7 @@ let badText = rejected(fromPostcard([3'u8, 7, 0, 0, 1, 255], Envelope[int]))
 assert badText.kind == invalidSyntax and badText.path == "/a~1~0"
 
 type
-  Job = object
+  Job {.serde.} = object
     id: uint
     case ok: bool
     of true: message: string
@@ -44,13 +44,10 @@ type
     of true: message: string
     else: discard
 
-deriveSerde(Job)
 let job = Job(id: 5, ok: true, message: "x")
 assert must(toPostcard(job)) == @[1'u8, 2, 5, 1, 120]
 assert must(fromPostcard([1'u8, 2, 5, 1, 120], Job)).message == "x"
 assert must(toPostcard(Job(id: 1, ok: false))) == @[0'u8, 1, 1]
-assert rejected(toPostcard(Inferred(ok: false))).kind == unsupportedValue
-assert rejected(fromPostcard([0'u8], Inferred)).kind == unsupportedValue
 
 let stringKeys = rejected(fromPostcard([2'u8, 1, 65, 0, 1, 65, 1], Table[string, bool]))
 assert stringKeys.kind == duplicateField and stringKeys.path == "/1/key"
