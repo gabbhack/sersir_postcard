@@ -88,8 +88,7 @@ func length(d: var PostcardReader; limit: int): int {.raises: SerdeFailure.} =
 
 func binary(d: var PostcardReader): ByteSpan {.raises: SerdeFailure.} =
   let n = d.length(d.view.budget.maxBinaryBytes)
-  result = span(d.view.bytes, d.pos, n)
-  d.pos += n
+  result = takeBytes(d.view.bytes, d.pos, n)
 
 proc text(d: var PostcardReader): TextSpan {.raises: SerdeFailure.} =
   let n = d.length(d.view.budget.maxStringBytes)
@@ -141,13 +140,14 @@ func nextKey*(d: var PostcardReader; index: PairPosition; count: ContainerSize):
     index) < count.exactSize()
 func nextValue*(d: var PostcardReader; index: PairPosition) = discard
 func closeMap*(d: var PostcardReader) = dec d.depth
+func recordMode*(d: PostcardReader): PositionalLayout = PositionalLayout()
 func openRecord*(d: var PostcardReader) {.raises: SerdeFailure.} =
   d.width = d.container(elements)
-func nextField*(d: var PostcardReader; index: RecordPosition; count: int): FieldKey {.raises: SerdeFailure.} =
+func nextField*(d: var PostcardReader; index: RecordPosition; count: int): PositionalField {.raises: SerdeFailure.} =
   # Check the schema before the first child can overwrite the pending width.
   if int(index) == 0 and d.width != count: reject(invalidValue, "unexpected record width")
   if int(index) < count: result = ByIndex(index: index)
-  else: result = NoField()
+  else: result = IndexEnd()
 func closeRecord*(d: var PostcardReader) = dec d.depth
 
 func finishRead*(d: var PostcardReader) {.raises: SerdeFailure.} =
