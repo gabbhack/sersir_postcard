@@ -1,17 +1,18 @@
 # Sersir Postcard
 
-> Compact positional records for Nimony 0.6.5 (e5cbbd77) with Sersir Protocol 4. Rust Postcard uses a different wire format.
+> Send compact commands between programs that share a schema on Nimony 0.6.5 (e5cbbd77). The adapter brings in Sersir Protocol 4. Rust Postcard uses a different wire format.
 
-Install `sersir_postcard` with Pnak. Import `sersir, sersir_postcard`. Use `{.serde.}` on the model. Start with `fromPostcard(bytes, T)` and `toPostcard(value)`. Validate a standalone example with `nimony c -r file.nim` and `nimony n -r file.nim`.
+For the 1.0 candidate, add `requires "https://github.com/gabbhack/sersir_postcard#release/1.0-work"` to `app.nimble` and run `pnak fetch`. After 1.0 reaches `main`, omit the branch suffix in new projects. Run a program with `nimony c -r file.nim` or `nimony n -r file.nim`.
 
-- Both peers must agree on field order, types, signedness and variant order. The record header counts active fields. It cannot detect reordering or a change of signedness. Store a schema version outside the message.
+- Import `sersir, sersir_postcard`. Mark models with `{.serde.}`. Use `toPostcard(value)` and `fromPostcard(data, T)` for a single message.
+- Store the version outside the message. Select a model before decoding. Both peers must agree on field order, types, signedness and variant order. The record header counts active fields. It cannot detect reordering or a change of signedness.
 - Use positional layouts. Conditional omission, untagged inference and named tags require other adapters. A present option carries a flag and a value.
 - Copy `DefaultPostcardLimits` and tighten the byte limits. Starting from `DecodeLimits()` removes the default total item limit of 1,000,000.
 - Prefer owned fields. With experimental borrowing, keep the input stable and pass the whole document to the writer. Catch `SerdeFailure` and inspect `diagnostic(failure)`. The diagnostic path uses schema names.
 
 ## Guides
 
-- [Installation](https://gabbhack.github.io/sersir/guide/start.md)
+- [Set up Nimony and Pnak](https://gabbhack.github.io/sersir/guide/compiler.md)
 - [Wire format, schema compatibility and limits](https://gabbhack.github.io/sersir/postcard/index.md)
 - [Write a codec](https://gabbhack.github.io/sersir/guide/codecs.md)
 - [Layouts](https://gabbhack.github.io/sersir/guide/models.md)
@@ -19,10 +20,10 @@ Install `sersir_postcard` with Pnak. Import `sersir, sersir_postcard`. Use `{.se
 
 ## Tested programs
 
-- [Check a six-byte reading](https://gabbhack.github.io/sersir/postcard/examples/reading.nim)
-- [Set limits and borrow payloads](https://gabbhack.github.io/sersir/postcard/examples/borrowed.nim)
-- [Detect schema drift with byte fixtures](https://gabbhack.github.io/sersir/postcard/examples/compatibility.nim)
-- [Check native sum encoding](https://gabbhack.github.io/sersir/postcard/examples/variants.nim)
+- [Raise a freezer temperature alert](https://gabbhack.github.io/sersir/postcard/examples/reading.nim)
+- [Limit and forward a device update](https://gabbhack.github.io/sersir/postcard/examples/borrowed.nim)
+- [See how unsigned decoding changes a temperature](https://gabbhack.github.io/sersir/postcard/examples/compatibility.nim)
+- [Send a speed change and a stop command](https://gabbhack.github.io/sersir/postcard/examples/variants.nim)
 
 ## Optional
 

@@ -1,21 +1,20 @@
-import std/[assertions, syncio]
+import std/syncio
 import sersir, sersir_postcard
 
-type Event {.serde.} = object
+type Command {.serde.} = object
   case
-  of Idle: discard
-  of Change: delta: int16
+  of Stop: discard
+  of SetSpeed: rpm: uint16
+
+proc receive(data: openArray[byte]) {.raises: SerdeFailure.} =
+  case fromPostcard(data, Command)
+  of Stop():
+    echo "Stop the fan"
+  of SetSpeed(rpm):
+    echo "Run the fan at ", rpm, " rpm"
 
 try:
-  # Each constructor has a signed index followed by a record of active fields.
-  let idle = toPostcard(Event.Idle())
-  let change = toPostcard(Event.Change(delta: -2))
-  assert idle == [0'u8, 0]
-  assert change == [2'u8, 1, 3]
-  case fromPostcard(change, Event)
-  of Change(delta):
-    assert delta == -2
-    echo "Change carries delta ", delta
-  of Idle(): panic "expected a change"
+  receive(toPostcard(Command.SetSpeed(rpm: 1200)))
+  receive(toPostcard(Command.Stop()))
 except SerdeFailure as failure:
   panic diagnostic(failure).message

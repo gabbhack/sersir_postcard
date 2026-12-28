@@ -1,47 +1,127 @@
 # Postcard guide
 
-Sersir Postcard is a compact positional format. Use it when both peers
-share a schema. **Rust Postcard uses a different wire format.**
+<!-- cover -->
 
-Import `sersir` for model annotations and `sersir_postcard` for complete
-messages. [Run the examples](../examples/README.md) from this repository.
+Set the speed of a fan on a remote device.
+
+```nim
+import std/syncio
+import sersir, sersir_postcard
+
+type SetFan {.serde.} = object
+  fan: uint8
+  rpm: uint16
+
+try:
+  let sent = SetFan(fan: 2, rpm: 1200)
+  let data = toPostcard(sent)
+  let cmd = fromPostcard(data, SetFan)
+  echo "Fan ", cmd.fan, " set to ", cmd.rpm, " rpm"
+except SerdeFailure as failure:
+  panic diagnostic(failure).message
+```
+
+Output: `Fan 2 set to 1200 rpm`
+
+<!-- cover -->
 
 ## Read and write a record
 
-In [reading.nim](../examples/reading.nim), `toPostcard(row)` returns a
-`seq[byte]`. The entire reading occupies six bytes.
+Save the example above as `example.nim`. With [Nimony and Pnak](https://github.com/gabbhack/sersir/blob/66d8889b1f894bfc6b1b4cf3a4d27782850db401/docs/compiler.md)
+installed, run these commands in a new directory for the 1.0 release candidate.
 
-| Bytes in hex | Meaning |
-| --- | --- |
-| `03` | Three active fields |
-| `07` | Channel 7 as `uint16` |
-| `03` | Delta −2 as `int16` after ZigZag encoding |
-| `02 4f 4b` | Two UTF-8 bytes spelling `OK` |
+```sh
+echo 'requires "https://github.com/gabbhack/sersir_postcard#release/1.0-work"' >> app.nimble
+pnak fetch
+nimony c -r example.nim
+```
 
-`fromPostcard(input, Reading)` uses the target type to interpret each
-field. It requires exactly one complete value. Truncation, a mismatched
-field count and trailing bytes all fail.
+Once 1.0 reaches `main`, omit `#release/1.0-work`. See [installation](../README.md#install)
+for an existing project.
+
+The controller and device share the `SetFan` definition.
+**Rust Postcard uses a different wire format.**
+
+`toPostcard` writes the active field count followed by `fan` and `rpm`.
+The receiver uses the field order and types in `SetFan`. `fromPostcard`
+requires one complete value. Truncation, a mismatched field count and
+trailing data all fail.
+
+To handle different commands on one channel, see how
+[variants.nim](../examples/variants.nim) distinguishes `Stop` from `SetSpeed`.
 
 ## Schema compatibility
 
-**Version persisted data and network messages outside the record.** Put a
-version in the transport header or file format. Select the corresponding
-reader before decoding the payload, then convert the result to your current
-model. Keep a byte fixture for each supported version.
+A new controller can select a fan. Older controllers always meant fan 1.
+Keep the version in the transport header and use it to pick the model
+before decoding.
+
+```nim
+import std/syncio
+import sersir, sersir_postcard
+
+type
+  OldSpeed {.serde.} = object
+    rpm: uint16
+  SetFan {.serde.} = object
+    fan: uint8
+    rpm: uint16
+
+proc command(version: int, data: openArray[byte]): SetFan {.raises: SerdeFailure.} =
+  case version
+  of 1:
+    let old = fromPostcard(data, OldSpeed)
+    result = SetFan(fan: 1, rpm: old.rpm)
+  of 2:
+    result = fromPostcard(data, SetFan)
+  else:
+    reject(invalidValue, "unknown command version")
+
+try:
+  let data = toPostcard(OldSpeed(rpm: 900))
+  let cmd = command(1, data)
+  echo "Fan ", cmd.fan, " set to ", cmd.rpm, " rpm"
+except SerdeFailure as failure:
+  panic diagnostic(failure).message
+```
+
+Output: `Fan 1 set to 900 rpm`
+
+Use the same approach for saved files. Keep a known message for each
+supported version. The field count detects some changes, but a value can
+decode successfully with the wrong meaning. In [compatibility.nim](../examples/compatibility.nim),
+a freezer reading of −12 °C becomes 23 °C when read as unsigned.
 
 | Change | Effect on existing data |
 | --- | --- |
-| Rename a record field | The bytes stay the same. Diagnostic paths can change. |
-| Add or remove a field, even one with a default | The record width changes. An old message cannot fill a new slot. |
-| Reorder fields or change a type | Decoding may succeed with different values. Width alone cannot detect this. |
-| Reorder native sum constructors | The same index can select a different constructor. |
-| Rename an enum member | Its encoded string changes unless you keep an explicit, stable wire name. |
-
-[compatibility.nim](../examples/compatibility.nim) demonstrates a silent
-change. The byte `03` means `-2` in a signed slot and `3` in an unsigned
-one. Choose the signedness and field order when designing the schema.
+| A field name | Bytes stay the same. Diagnostic paths can change. |
+| The number of active fields | The receiver rejects the record, even when the new field has a default. |
+| Field order or types | The receiver can silently interpret an old value as a different one. |
+| Native sum constructor order | The same index can select a different constructor. |
+| An enum member name | Its encoded string changes unless you keep a stable wire name. |
 
 ## Wire format
+
+Check the device's sample frame in both directions. The first two values
+are the field count and fan number. The final two bytes store 1200 as
+`48 + 9 × 128`.
+
+```nim
+import std/assertions
+import sersir, sersir_postcard
+
+type SetFan {.serde.} = object
+  fan: uint8
+  rpm: uint16
+
+let frame = [0x02'u8, 0x02, 0xb0, 0x09]
+try:
+  let cmd = fromPostcard(frame, SetFan)
+  assert cmd.fan == 2 and cmd.rpm == 1200
+  assert toPostcard(cmd) == frame
+except SerdeFailure as failure:
+  panic diagnostic(failure).message
+```
 
 | Type | Encoding |
 | --- | --- |
@@ -57,35 +137,80 @@ one. Choose the signedness and field order when designing the schema.
 | Native sums | Zero-based constructor index encoded as a signed integer, then the payload record. |
 | Explicit `case` objects | Active selectors in source order, then a record of the remaining active fields. Enum selectors use their wire strings. |
 
-[variants.nim](../examples/variants.nim) shows the bytes of a unit
-constructor and a constructor with a payload. A `transparent` wrapper
-forwards its one value. A `flatten` field contributes its children to the
-parent record. A symmetric skip removes the slot. The compiler rejects
-layouts that need field names, including internal or adjacent tags,
-untagged inference, directional skips and conditional omission.
+A `transparent` wrapper forwards its one value. A `flatten` field
+contributes its children to the parent record. A symmetric skip removes
+the slot. The compiler rejects layouts that need field names, including
+internal or adjacent tags, untagged inference, directional skips and
+conditional omission.
 
-Custom codecs must consume or produce one complete value. Every value
-occupies at least one byte, even an empty record. The reader uses that
+A [custom codec](https://github.com/gabbhack/sersir/blob/66d8889b1f894bfc6b1b4cf3a4d27782850db401/docs/codecs.md) must read or write one complete
+value. Even an empty record occupies one byte. The reader uses that
 minimum to reject impossible container lengths before decoding children.
 
 ## Borrow payloads and reuse output
 
-[borrowed.nim](../examples/borrowed.nim) uses `fromPostcardBorrowed`
-with `TextSpan` and `ByteSpan`. Keep the document by value and the input
-stable. Resolve each span with its original document. Ordinary
-`fromPostcard` expects owned fields. For temporary access in a
-[custom codec](https://github.com/gabbhack/sersir/blob/ff84e8d2c2c3bf9fb4f22c5844c8353c46dc44b1/docs/codecs.md), use
-`readChars` or `readByteSlice` and consume the slice inside the callback.
+A gateway can read the target model and forward a matching update without
+copying the payload into a new object.
 
-Pass a whole borrowed document or an owned value to `toPostcardInto`.
-Use a separate `seq[byte]` and consume the result before the next write.
+```nim
+import std/syncio
+import sersir_postcard
+
+type Chunk = tuple[model: TextSpan, payload: ByteSpan]
+var output = newSeqOfCap[byte](4096)
+
+try:
+  let input = toPostcard((model: "fan-v2", payload: @[1'u8, 4, 2]))
+  let doc = fromPostcardBorrowed(input, Chunk)
+  if doc[doc.value.model] == "fan-v2":
+    toPostcardInto(output, doc)
+    echo "Queued fan-v2 update"
+except SerdeFailure as failure:
+  panic diagnostic(failure).message
+```
+
+Output: `Queued fan-v2 update`
+
+Borrowing is experimental. Keep the input stable and the document by
+value. Resolve each `TextSpan` or `ByteSpan` on its original document.
+For a result that outlives the input, use `fromPostcard` with owned fields.
+Inside a codec, `readChars` and `readByteSlice` offer temporary access
+within a callback.
+
+Pass a whole document or an owned value to `toPostcardInto`. Use a
+separate `seq[byte]` and send its contents before the next write.
 A `SerdeFailure` leaves the output empty and reusable.
+[borrowed.nim](../examples/borrowed.nim) also caps the size of each update.
 
 ## Decode limits
 
-Both readers use `DefaultPostcardLimits`. **Copy this value before tightening
-a byte limit.** Starting with `DecodeLimits()` removes Postcard's default
-ceiling of 1,000,000 total items.
+Limit device names to eight UTF-8 bytes. The message carries positions,
+but the diagnostic can still tell you which field failed.
+
+```nim
+import std/syncio
+import sersir, sersir_postcard
+
+type Device {.serde.} = object
+  name: string
+
+var limits = DefaultPostcardLimits
+limits.maxInputBytes = 256
+limits.maxStringBytes = 8
+
+try:
+  let data = toPostcard(Device(name: "fan-upstairs"))
+  discard fromPostcard(data, Device, limits)
+except SerdeFailure as failure:
+  let err = diagnostic(failure)
+  echo err.path, ": ", err.message
+```
+
+Output: `/name: length exceeds limit`
+
+Both readers use `DefaultPostcardLimits`. **Copy it before tightening a
+limit.** A fresh `DecodeLimits()` removes the default ceiling of 1,000,000
+total items.
 
 | Limit | Default | Scope |
 | --- | --- | --- |
@@ -100,7 +225,5 @@ Limits are inclusive. Zero permits zero. Negative limits raise `invalidValue`
 and exceeding a budget raises `outOfRange`. Both reader and writer enforce
 hard ceilings of 128 open containers and 128 consecutive present option flags.
 
-Catch `SerdeFailure` and inspect `diagnostic(failure)` for the kind,
-message and path. A path such as `/items/2/delta` uses schema names even
-though the record carries only positions. See the [wire fixtures](../tests/twire.nim)
-and [limit tests](../tests/tlimits.nim) for boundary cases.
+Use `diagnostic(failure).kind` to decide which errors to handle. Keep the
+path and message for logs. [Run more examples](../examples/README.md).

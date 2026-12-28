@@ -14,50 +14,58 @@
 
 ## Install
 
-[Pnak](https://nimony.org/tools.html#pnak) installs the matching [Sersir core](https://github.com/gabbhack/sersir) with the adapter.
-Use [Nimony 0.6.5](https://github.com/nim-lang/nimony/commit/e5cbbd7794d574cfa4be22057ba1f9c851d80b74) on Linux x86-64. In a new directory, run
+Use [Nimony 0.6.5](https://github.com/nim-lang/nimony/commit/e5cbbd7794d574cfa4be22057ba1f9c851d80b74) on Linux x86-64.
+[Pnak](https://nimony.org/tools.html#pnak) fetches the matching [Sersir core](https://github.com/gabbhack/sersir) for you.
+Until 1.0 reaches `main`, run these commands in a new directory.
+
+```sh
+echo 'requires "https://github.com/gabbhack/sersir_postcard#release/1.0-work"' >> app.nimble
+pnak fetch
+```
+
+Once 1.0 is on `main`, use this in a new project instead.
 
 ```sh
 echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
 pnak fetch
 ```
 
-To try the 1.0 candidate before it reaches `main`, append `#release/1.0-work`
-to the URL inside the quotes. If the project has a `pnak.nif` lockfile,
-refresh it with `pnak pin` before `pnak fetch`.
+In an existing project, replace the previous requirement. If you have a
+`pnak.nif` lockfile, run `pnak pin` before `pnak fetch`.
 
-## Try Postcard
+## Save a device setting
 
-Both peers must agree on field order and types. Rust Postcard uses a different wire format.
+A controller and a device can share a compact record when they agree on field
+order and types. **Rust Postcard uses a different wire format.**
 Save this as `example.nim` and run `nimony c -r example.nim`.
 
 ```nim
 import std/syncio
 import sersir, sersir_postcard
 
-type Reading {.serde.} = object
-  channel: uint16
-  delta: int16
-  label: string
+type Schedule {.serde.} = object
+  sensor: uint16
+  intervalSec: uint16
 
-let row = Reading(channel: 7, delta: -2, label: "OK")
 try:
-  let wire = toPostcard(row)
-  let copy = fromPostcard(wire, Reading)
-  echo copy.label, " (", wire.len, " bytes)"
+  let saved = toPostcard(Schedule(sensor: 7, intervalSec: 30))
+  let plan = fromPostcard(saved, Schedule)
+  echo "Poll sensor ", plan.sensor, " every ", plan.intervalSec, " seconds"
 except SerdeFailure as failure:
-  let e = diagnostic(failure)
-  echo e.path, ": ", e.message
+  let err = diagnostic(failure)
+  echo err.path, ": ", err.message
 ```
 
-Output: `OK (6 bytes)`
+Output: `Poll sensor 7 every 30 seconds`
 
-The bytes `03 07 03 02 4f 4b` encode the field count, channel, ZigZag delta, label length and `OK`. Version the schema outside the message.
+Postcard writes the fields in order. Swapping them here would silently
+select sensor 30 and poll it every 7 seconds. [Keep a schema version](docs/guide.md#schema-compatibility)
+in the file or transport header so the receiver can choose the right model.
 
 ## Go further
 
-- [Borrowed fields](examples/borrowed.nim) · [Schema changes](examples/compatibility.nim) · [Variants](examples/variants.nim)
-- [Wire format](docs/guide.md#wire-format) · [Schema compatibility](docs/guide.md#schema-compatibility) · [Decode limits](docs/guide.md#decode-limits)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/ff84e8d2c2c3bf9fb4f22c5844c8353c46dc44b1/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Send a command](docs/guide.md#read-and-write-a-record) · [Dispatch different commands](examples/variants.nim)
+- [Forward a payload](examples/borrowed.nim) · [Set limits](docs/guide.md#decode-limits) · [Wire format](docs/guide.md#wire-format)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/66d8889b1f894bfc6b1b4cf3a4d27782850db401/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
 [1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)
