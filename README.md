@@ -15,7 +15,7 @@
 ## Install
 
 Create a controller project in a new directory with
-[Nimony and Pnak](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/compiler.md).
+[Nimony and Pnak](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/compiler.md).
 
 ```sh
 echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
@@ -24,9 +24,10 @@ pnak fetch
 
 ## Save a device setting
 
-A controller and a device can share a compact record when they agree on field
-order and types. **Rust Postcard uses a different wire format.**
-Save this as `example.nim` and run `nimony c -r example.nim`.
+The controller and sensor must agree on field order and types.
+**Sersir Postcard cannot exchange messages with Rust Postcard.**
+
+Save the polling schedule below as `example.nim`, then run `nimony c -r example.nim`.
 
 ```nim
 import std/syncio
@@ -55,6 +56,6 @@ in the file or transport header so the receiver can choose the right model.
 
 - [Send a command](docs/guide.md#set-the-fan-speed) · [Dispatch different commands](examples/variants.nim)
 - [Forward a payload](examples/borrowed.nim) · [Set limits](docs/guide.md#limit-device-messages) · [Wire format](docs/guide.md#wire-format)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
 [1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)

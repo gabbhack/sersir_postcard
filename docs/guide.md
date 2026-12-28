@@ -27,7 +27,7 @@ Output: `Fan 2 set to 1200 rpm`
 
 ## Set the fan speed
 
-[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/start.md#install)
+[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/start.md#install)
 to run the controller above. Both ends share the `SetFan` definition.
 The receiver reads `fan` first and `rpm` second. Truncation, a mismatched
 field count or extra input fails the read. **Rust Postcard uses a different
@@ -122,9 +122,9 @@ except SerdeFailure as failure:
 | Native sums | Zero-based constructor index encoded as a signed integer, then the payload record. |
 | Explicit `case` objects | Active selectors in source order, then a record of the remaining active fields. Enum selectors use their wire strings. |
 
-[Flattened fields](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/annotations.md#transparent-wrappers-and-flat-records)
+[Flattened fields](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/annotations.md#transparent-wrappers-and-flat-records)
 occupy positions in the parent record. A symmetric skip removes the slot.
-[Options that require names](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/annotations.md#boundaries)
+[Options that require names](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/annotations.md#boundaries)
 fail at compile time. The reader relies on a minimum of one byte per
 value to reject impossible container lengths.
 
@@ -150,9 +150,9 @@ except SerdeFailure as failure:
 
 Output: `Update size: 3`
 
-The [borrowing API](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/ownership.md#borrow-a-document)
-is unstable. Keep `input` alive and unchanged. To forward a matching update,
-pass the entire document to `toPostcardInto` with a separate buffer.
+The [borrowing API](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/ownership.md#borrow-a-document)
+is unstable. Keep `input` alive and unchanged. To forward a matching
+update, pass the entire document to `toPostcardInto` with a separate buffer.
 [borrowed.nim](../examples/borrowed.nim) shows the full transfer with size limits.
 
 ## Limit device messages
@@ -186,5 +186,5 @@ total items. A fresh `DecodeLimits()` removes that cap. Both the reader
 and the writer enforce hard ceilings of 128 open containers and 128
 consecutive present option flags.
 
-[Compare the limits](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/limits.md#bound-a-decode)
-or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/9abf147d161c459f8d4909c028f3af64e46a09c5/docs/limits.md#find-the-failing-field).
+[Compare the limits](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/limits.md#bound-a-decode)
+or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/165ce2269faf6ff64f638c883286b3c438e4df56/docs/limits.md#find-the-failing-field).

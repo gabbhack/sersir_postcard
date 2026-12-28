@@ -93,7 +93,7 @@ func finishWrite*(s: var PostcardWriter): seq[byte] {.raises: SerdeFailure.} =
   result = move(s.buf)
 
 proc toPostcard*[T: Serializable[PostcardWriter]](value: T): seq[byte] {.raises: SerdeFailure.} =
-  ## Encode one owned value. Return no partial output on failure.
+  ## Encode an owned value using its schema. Only a complete frame is returned.
   var s = writer()
   serialize(s, value)
   result = s.finishWrite()
@@ -109,7 +109,7 @@ func reuse(s: var PostcardWriter; output: var seq[byte]) =
   swap(s.buf, output)
 
 proc toPostcardInto*[T: Serializable[PostcardWriter]](output: var seq[byte]; value: T) {.raises: SerdeFailure.} =
-  ## Replace a separate output buffer. A failed write leaves it empty.
+  ## Write a positional message into a separate buffer, leaving it empty on failure.
   var s = writer()
   s.reuse(output)
   serialize(s, value)
@@ -117,7 +117,7 @@ proc toPostcardInto*[T: Serializable[PostcardWriter]](output: var seq[byte]; val
 
 proc toPostcardInto*[T: Serializable[PostcardWriter]](output: var seq[byte]; doc: Borrowed[T, byte])
     {.raises: SerdeFailure.} =
-  ## Resolve spans in the document and reuse a separate output buffer.
+  ## Reuse a separate buffer to forward a Postcard document with spans into the original input.
   var s = boundWriter(doc.source)
   s.reuse(output)
   serialize(s, doc.value)
