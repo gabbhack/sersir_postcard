@@ -27,17 +27,14 @@ Output: `Fan 2 set to 1200 rpm`
 
 ## Read and write a record
 
-Save the example above as `example.nim`. With [Nimony and Pnak](https://github.com/gabbhack/sersir/blob/66d8889b1f894bfc6b1b4cf3a4d27782850db401/docs/compiler.md)
-installed, run these commands in a new directory for the 1.0 release candidate.
+Save the example above as `example.nim`. With [Nimony and Pnak](https://github.com/gabbhack/sersir/blob/ca337c10d19997dac99c889c3effdffab061eea7/docs/compiler.md)
+installed, run these commands in a new directory.
 
 ```sh
-echo 'requires "https://github.com/gabbhack/sersir_postcard#release/1.0-work"' >> app.nimble
+echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
 pnak fetch
 nimony c -r example.nim
 ```
-
-Once 1.0 reaches `main`, omit `#release/1.0-work`. See [installation](../README.md#install)
-for an existing project.
 
 The controller and device share the `SetFan` definition.
 **Rust Postcard uses a different wire format.**
@@ -143,7 +140,7 @@ the slot. The compiler rejects layouts that need field names, including
 internal or adjacent tags, untagged inference, directional skips and
 conditional omission.
 
-A [custom codec](https://github.com/gabbhack/sersir/blob/66d8889b1f894bfc6b1b4cf3a4d27782850db401/docs/codecs.md) must read or write one complete
+A [custom codec](https://github.com/gabbhack/sersir/blob/ca337c10d19997dac99c889c3effdffab061eea7/docs/codecs.md) must read or write one complete
 value. Even an empty record occupies one byte. The reader uses that
 minimum to reject impossible container lengths before decoding children.
 
@@ -171,7 +168,7 @@ except SerdeFailure as failure:
 
 Output: `Queued fan-v2 update`
 
-Borrowing is experimental. Keep the input stable and the document by
+The borrowing API is unstable. Keep the input stable and the document by
 value. Resolve each `TextSpan` or `ByteSpan` on its original document.
 For a result that outlives the input, use `fromPostcard` with owned fields.
 Inside a codec, `readChars` and `readByteSlice` offer temporary access

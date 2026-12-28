@@ -15,23 +15,13 @@
 ## Install
 
 Use [Nimony 0.6.5](https://github.com/nim-lang/nimony/commit/e5cbbd7794d574cfa4be22057ba1f9c851d80b74) on Linux x86-64.
-[Pnak](https://nimony.org/tools.html#pnak) fetches the matching [Sersir core](https://github.com/gabbhack/sersir) for you.
-Until 1.0 reaches `main`, run these commands in a new directory.
-
-```sh
-echo 'requires "https://github.com/gabbhack/sersir_postcard#release/1.0-work"' >> app.nimble
-pnak fetch
-```
-
-Once 1.0 is on `main`, use this in a new project instead.
+[Pnak](https://nimony.org/tools.html#pnak) fetches the matching [Sersir core](https://github.com/gabbhack/sersir).
+Run these commands in an empty directory.
 
 ```sh
 echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
 pnak fetch
 ```
-
-In an existing project, replace the previous requirement. If you have a
-`pnak.nif` lockfile, run `pnak pin` before `pnak fetch`.
 
 ## Save a device setting
 
@@ -66,6 +56,6 @@ in the file or transport header so the receiver can choose the right model.
 
 - [Send a command](docs/guide.md#read-and-write-a-record) · [Dispatch different commands](examples/variants.nim)
 - [Forward a payload](examples/borrowed.nim) · [Set limits](docs/guide.md#decode-limits) · [Wire format](docs/guide.md#wire-format)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/66d8889b1f894bfc6b1b4cf3a4d27782850db401/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/ca337c10d19997dac99c889c3effdffab061eea7/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
 [1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)
