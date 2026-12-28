@@ -1,14 +1,14 @@
 # Sersir Postcard
 
-> Send compact commands between programs that share a schema on Nimony 0.6.5 (e5cbbd77). The adapter brings in Sersir Protocol 4. Rust Postcard uses a different wire format.
+> Send compact commands between programs that share a schema on Nimony 0.6.5 (e5cbbd77). Target Sersir Protocol 4. Messages are incompatible with Rust Postcard.
 
-Add `requires "https://github.com/gabbhack/sersir_postcard"` to `app.nimble` and run `pnak fetch`. Run a program with `nimony c -r file.nim` or `nimony n -r file.nim`.
+Add `requires "https://github.com/gabbhack/sersir_postcard"` to `app.nimble`, then run `pnak fetch`. Try `nimony c -r variants.nim` or `nimony n -r variants.nim` with the command example.
 
 - Import `sersir, sersir_postcard`. Mark models with `{.serde.}`. Use `toPostcard(value)` and `fromPostcard(data, T)` for a single message.
 - Store the version outside the message. Select a model before decoding. Both peers must agree on field order, types, signedness and variant order. The record header counts active fields. It cannot detect reordering or a change of signedness.
 - Use positional layouts. Conditional omission, untagged inference and named tags require other adapters. A present option carries a flag and a value.
 - Copy `DefaultPostcardLimits` and tighten the byte limits. Starting from `DecodeLimits()` removes the default total item limit of 1,000,000.
-- Prefer owned fields. The borrowing API is unstable. When borrowing, keep the input stable and pass the whole document to the writer. Catch `SerdeFailure` and inspect `diagnostic(failure)`. The diagnostic path uses schema names.
+- Prefer owned fields. If using the unstable `fromPostcardBorrowed` API, preserve the original input and write the document with `toPostcardInto(output, doc)`. Catch `SerdeFailure` and inspect `diagnostic(failure)`. The diagnostic path uses schema names.
 
 ## Guides
 
