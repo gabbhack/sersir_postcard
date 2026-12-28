@@ -74,7 +74,7 @@ minimum to reject impossible container lengths before decoding children.
 with `TextSpan` and `ByteSpan`. Keep the document by value and the input
 stable. Resolve each span with its original document. Ordinary
 `fromPostcard` expects owned fields. For temporary access in a
-[custom codec](https://github.com/gabbhack/sersir/blob/c86a3e1484e7de5bc527db56f146e50eb70879ed/docs/codecs.md), use
+[custom codec](https://github.com/gabbhack/sersir/blob/13115ec162a98925f8fe2970442059b07ca25044/docs/codecs.md), use
 `readChars` or `readByteSlice` and consume the slice inside the callback.
 
 Pass a whole borrowed document or an owned value to `toPostcardInto`.

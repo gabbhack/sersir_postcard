@@ -58,6 +58,6 @@ The bytes `03 07 03 02 4f 4b` encode the field count, channel, ZigZag delta, lab
 
 - [Borrowed fields](examples/borrowed.nim) · [Schema changes](examples/compatibility.nim) · [Variants](examples/variants.nim)
 - [Wire format](docs/guide.md#wire-format) · [Schema compatibility](docs/guide.md#schema-compatibility) · [Decode limits](docs/guide.md#decode-limits)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/c86a3e1484e7de5bc527db56f146e50eb70879ed/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/13115ec162a98925f8fe2970442059b07ca25044/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
 [1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)
