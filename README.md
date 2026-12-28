@@ -1,6 +1,6 @@
 # sersir_postcard
 
-**[1.0.0-rc](sersir_postcard.nimble)** · [MIT](LICENSE)
+**[1.0.0-rc.1](sersir_postcard.nimble)** · [MIT](LICENSE)
 
 Compact positional binary records for [Sersir](https://github.com/gabbhack/sersir).
 The reader uses the target schema to decode each value once. Fields have
@@ -108,9 +108,10 @@ for compiler limitations on nested borrows.
 | Explicit case objects | Active selectors in source order, then the record of remaining active fields. Enums use their UTF-8 names. |
 
 `transparent` forwards a single value. `flatten` adds fields to the enclosing
-record. Symmetric skips remove a slot. Layouts requiring named fields, including
-untagged inference, directional skips and conditional omission, fail with
-`unsupportedValue`. A custom codec must consume exactly one complete value.
+record. Symmetric skips remove a slot. The compiler rejects layouts requiring
+named fields when specializing the codec for Postcard. These include internal
+or adjacent tags, untagged inference, directional skips and conditional omission.
+A custom codec must consume exactly one complete value.
 Every value occupies at least one byte.
 
 ## Limits
