@@ -30,7 +30,7 @@ template reader*(input: openArray[byte]): PostcardReader =
   PostcardReader(view: InputView(bytes: input, budget: DefaultPostcardLimits))
 
 template reader*(input: openArray[byte]; limits: DecodeLimits): PostcardReader =
-  ## Incremental reads share one budget across the whole input.
+  ## Apply one budget to the entire slice. Start from `DefaultPostcardLimits` to retain the item cap.
   PostcardReader(view: checkedInput(input, limits))
 
 func position*(d: PostcardReader): int = d.pos
