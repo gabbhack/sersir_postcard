@@ -77,3 +77,46 @@ proc parse(): openArray[char] =
 try: discard parse()
 except SerdeFailure: discard
 NIM
+reject untaggedWrite 'sersir: this schema requires a named record format' <<'NIM'
+import sersir, sersir_postcard
+type Inferred {.serde.} = object
+  case ok {.untagged.}: bool
+  of true: message: string
+  else: discard
+discard toPostcard(Inferred(ok: false))
+NIM
+reject untaggedRead 'sersir: this schema requires a named record format' <<'NIM'
+import sersir, sersir_postcard
+type Inferred {.serde.} = object
+  case ok {.untagged.}: bool
+  of true: message: string
+  else: discard
+discard fromPostcard([0'u8], Inferred)
+NIM
+reject kindReaderUnsupported 'does not match constraint Deserializable[PostcardReader]' <<'NIM'
+import sersir, sersir_postcard
+type Recipient = object
+  case
+  of ChatNumber: number: int64
+  of Channel: username: string
+proc deserialize*[D: KindReader](d: var D; t: typedesc[Recipient]): Recipient {.raises: SerdeFailure.} =
+  case d.peekKind()
+  of vkNumber: result = Recipient.ChatNumber(number: deserialize(d, int64))
+  of vkString: result = Recipient.Channel(username: deserialize(d, string))
+  else: reject(wrongType, "expected chat ID or username")
+discard fromPostcard([1'u8], Recipient)
+NIM
+reject kindReaderDirectUnsupported 'does not match constraint KindReader' <<'NIM'
+import sersir, sersir_postcard/reader
+type Recipient = object
+  case
+  of ChatNumber: number: int64
+  of Channel: username: string
+proc deserialize*[D: KindReader](d: var D; t: typedesc[Recipient]): Recipient {.raises: SerdeFailure.} =
+  case d.peekKind()
+  of vkNumber: result = Recipient.ChatNumber(number: deserialize(d, int64))
+  of vkString: result = Recipient.Channel(username: deserialize(d, string))
+  else: reject(wrongType, "expected chat ID or username")
+var d = reader([1'u8])
+discard deserialize(d, Recipient)
+NIM
