@@ -14,9 +14,8 @@
 
 ## Install
 
-Use [Nimony 0.6.5](https://github.com/nim-lang/nimony/commit/e5cbbd7794d574cfa4be22057ba1f9c851d80b74) on Linux x86-64.
-[Pnak](https://nimony.org/tools.html#pnak) fetches the matching [Sersir core](https://github.com/gabbhack/sersir).
-Run these commands in an empty directory.
+Create a controller project in a new directory with
+[Nimony and Pnak](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/compiler.md).
 
 ```sh
 echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
@@ -54,8 +53,8 @@ in the file or transport header so the receiver can choose the right model.
 
 ## Go further
 
-- [Send a command](docs/guide.md#read-and-write-a-record) · [Dispatch different commands](examples/variants.nim)
-- [Forward a payload](examples/borrowed.nim) · [Set limits](docs/guide.md#decode-limits) · [Wire format](docs/guide.md#wire-format)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/ca337c10d19997dac99c889c3effdffab061eea7/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Send a command](docs/guide.md#set-the-fan-speed) · [Dispatch different commands](examples/variants.nim)
+- [Forward a payload](examples/borrowed.nim) · [Set limits](docs/guide.md#limit-device-messages) · [Wire format](docs/guide.md#wire-format)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
 [1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)

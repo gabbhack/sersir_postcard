@@ -25,27 +25,15 @@ Output: `Fan 2 set to 1200 rpm`
 
 <!-- cover -->
 
-## Read and write a record
+## Set the fan speed
 
-Save the example above as `example.nim`. With [Nimony and Pnak](https://github.com/gabbhack/sersir/blob/ca337c10d19997dac99c889c3effdffab061eea7/docs/compiler.md)
-installed, run these commands in a new directory.
+[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/start.md#install)
+to run the controller above. Both ends share the `SetFan` definition.
+The receiver reads `fan` first and `rpm` second. Truncation, a mismatched
+field count or extra input fails the read. **Rust Postcard uses a different
+wire format.**
 
-```sh
-echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
-pnak fetch
-nimony c -r example.nim
-```
-
-The controller and device share the `SetFan` definition.
-**Rust Postcard uses a different wire format.**
-
-`toPostcard` writes the active field count followed by `fan` and `rpm`.
-The receiver uses the field order and types in `SetFan`. `fromPostcard`
-requires one complete value. Truncation, a mismatched field count and
-trailing data all fail.
-
-To handle different commands on one channel, see how
-[variants.nim](../examples/variants.nim) distinguishes `Stop` from `SetSpeed`.
+To support more than one command, [dispatch by constructor](../examples/README.md).
 
 ## Schema compatibility
 
@@ -134,52 +122,40 @@ except SerdeFailure as failure:
 | Native sums | Zero-based constructor index encoded as a signed integer, then the payload record. |
 | Explicit `case` objects | Active selectors in source order, then a record of the remaining active fields. Enum selectors use their wire strings. |
 
-A `transparent` wrapper forwards its one value. A `flatten` field
-contributes its children to the parent record. A symmetric skip removes
-the slot. The compiler rejects layouts that need field names, including
-internal or adjacent tags, untagged inference, directional skips and
-conditional omission.
-
-A [custom codec](https://github.com/gabbhack/sersir/blob/ca337c10d19997dac99c889c3effdffab061eea7/docs/codecs.md) must read or write one complete
-value. Even an empty record occupies one byte. The reader uses that
-minimum to reject impossible container lengths before decoding children.
+[Flattened fields](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/annotations.md#transparent-wrappers-and-flat-records)
+occupy positions in the parent record. A symmetric skip removes the slot.
+[Options that require names](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/annotations.md#boundaries)
+fail at compile time. The reader relies on a minimum of one byte per
+value to reject impossible container lengths.
 
 ## Borrow payloads and reuse output
 
-A gateway can read the target model and forward a matching update without
-copying the payload into a new object.
+A gateway can read an update's target and payload size without copying
+the firmware. Resolve each span on the original document.
 
 ```nim
 import std/syncio
 import sersir_postcard
 
 type Chunk = tuple[model: TextSpan, payload: ByteSpan]
-var output = newSeqOfCap[byte](4096)
 
 try:
   let input = toPostcard((model: "fan-v2", payload: @[1'u8, 4, 2]))
   let doc = fromPostcardBorrowed(input, Chunk)
   if doc[doc.value.model] == "fan-v2":
-    toPostcardInto(output, doc)
-    echo "Queued fan-v2 update"
+    echo "Update size: ", doc[doc.value.payload].len
 except SerdeFailure as failure:
   panic diagnostic(failure).message
 ```
 
-Output: `Queued fan-v2 update`
+Output: `Update size: 3`
 
-The borrowing API is unstable. Keep the input stable and the document by
-value. Resolve each `TextSpan` or `ByteSpan` on its original document.
-For a result that outlives the input, use `fromPostcard` with owned fields.
-Inside a codec, `readChars` and `readByteSlice` offer temporary access
-within a callback.
+The [borrowing API](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/ownership.md#borrow-a-document)
+is unstable. Keep `input` alive and unchanged. To forward a matching update,
+pass the entire document to `toPostcardInto` with a separate buffer.
+[borrowed.nim](../examples/borrowed.nim) shows the full transfer with size limits.
 
-Pass a whole document or an owned value to `toPostcardInto`. Use a
-separate `seq[byte]` and send its contents before the next write.
-A `SerdeFailure` leaves the output empty and reusable.
-[borrowed.nim](../examples/borrowed.nim) also caps the size of each update.
-
-## Decode limits
+## Limit device messages
 
 Limit device names to eight UTF-8 bytes. The message carries positions,
 but the diagnostic can still tell you which field failed.
@@ -205,22 +181,10 @@ except SerdeFailure as failure:
 
 Output: `/name: length exceeds limit`
 
-Both readers use `DefaultPostcardLimits`. **Copy it before tightening a
-limit.** A fresh `DecodeLimits()` removes the default ceiling of 1,000,000
-total items.
+Start from `DefaultPostcardLimits` to retain the cap of 1,000,000
+total items. A fresh `DecodeLimits()` removes that cap. Both the reader
+and the writer enforce hard ceilings of 128 open containers and 128
+consecutive present option flags.
 
-| Limit | Default | Scope |
-| --- | --- | --- |
-| `maxDepth` | 128 | Simultaneously open records, maps and sequences |
-| `maxItems` | `high(int)` | Fields, pairs or elements per container |
-| `maxTotalItems` | 1,000,000 | Sum of all container counts |
-| `maxInputBytes` | `high(int)` | Entire message |
-| `maxStringBytes` | `high(int)` | Each UTF-8 string, including a borrowed one |
-| `maxBinaryBytes` | `high(int)` | Each raw binary payload, including a borrowed one |
-
-Limits are inclusive. Zero permits zero. Negative limits raise `invalidValue`
-and exceeding a budget raises `outOfRange`. Both reader and writer enforce
-hard ceilings of 128 open containers and 128 consecutive present option flags.
-
-Use `diagnostic(failure).kind` to decide which errors to handle. Keep the
-path and message for logs. [Run more examples](../examples/README.md).
+[Compare the limits](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/limits.md#bound-a-decode)
+or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/a4aad45076b98d400ce8cbfaeba60d3e2e2cb199/docs/limits.md#find-the-failing-field).
