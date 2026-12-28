@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="assets/logo.svg" width="88" height="88" alt=""><br>
+  <img src="assets/logo.svg" width="112" height="112" alt=""><br>
   Sersir Postcard
 </h1>
 
@@ -58,6 +58,6 @@ The bytes `03 07 03 02 4f 4b` encode the field count, channel, ZigZag delta, lab
 
 - [Borrowed fields](examples/borrowed.nim) · [Schema changes](examples/compatibility.nim) · [Variants](examples/variants.nim)
 - [Wire format](docs/guide.md#wire-format) · [Schema compatibility](docs/guide.md#schema-compatibility) · [Decode limits](docs/guide.md#decode-limits)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/f547142db74fa25a7d17536472a02552ec2a2969/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/c86a3e1484e7de5bc527db56f146e50eb70879ed/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
 [1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)
