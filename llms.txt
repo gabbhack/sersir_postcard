@@ -1,0 +1,29 @@
+# Sersir Postcard
+
+> Compact positional records for Nimony 0.6.5 (e5cbbd77) with Sersir Protocol 4. Rust Postcard uses a different wire format.
+
+Install `sersir_postcard` with Pnak. Import `sersir, sersir_postcard`. Use `{.serde.}` on the model. Start with `fromPostcard(bytes, T)` and `toPostcard(value)`. Validate a standalone example with `nimony c -r file.nim` and `nimony n -r file.nim`.
+
+- Both peers must agree on field order, types, signedness and variant order. The record header counts active fields. It cannot detect reordering or a change of signedness. Store a schema version outside the message.
+- Use positional layouts. Conditional omission, untagged inference and named tags require other adapters. A present option carries a flag and a value.
+- Copy `DefaultPostcardLimits` and tighten the byte limits. Starting from `DecodeLimits()` removes the default total item limit of 1,000,000.
+- Prefer owned fields. With experimental borrowing, keep the input stable and pass the whole document to the writer. Catch `SerdeFailure` and inspect `diagnostic(failure)`. The diagnostic path uses schema names.
+
+## Guides
+
+- [Installation](https://gabbhack.github.io/sersir/guide/start.md)
+- [Wire format, schema compatibility and limits](https://gabbhack.github.io/sersir/postcard/index.md)
+- [Write a codec](https://gabbhack.github.io/sersir/guide/codecs.md)
+- [Layouts](https://gabbhack.github.io/sersir/guide/models.md)
+- [API](https://gabbhack.github.io/sersir/api/sersir_postcard.html)
+
+## Tested programs
+
+- [Check a six-byte reading](https://gabbhack.github.io/sersir/postcard/examples/reading.nim)
+- [Set limits and borrow payloads](https://gabbhack.github.io/sersir/postcard/examples/borrowed.nim)
+- [Detect schema drift with byte fixtures](https://gabbhack.github.io/sersir/postcard/examples/compatibility.nim)
+- [Check native sum encoding](https://gabbhack.github.io/sersir/postcard/examples/variants.nim)
+
+## Optional
+
+- [Core and other adapters](https://gabbhack.github.io/sersir/llms.txt)
