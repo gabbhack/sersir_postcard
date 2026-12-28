@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 · Protocol 4
+## 1.0.0-rc.1 · Protocol 4
 
 - Require Sersir Protocol 4 (`PositionalLayout`, `PositionalField`, `{.framedPresence.}`).
   Named-only schemas (`tag`/`content`, `untagged`, `omitNone`, `skipSerializeIf`) and
@@ -10,14 +10,14 @@
 - Add standalone Pnak verification (`tests/pnak.sh`, `tests/installed.nim`) and
   pinned CI step.
 
-## Unreleased
+## Historical pre-1.0 · Protocol 3 (superseded)
 
 - Require Sersir Protocol 3. Upgrade the core and adapter together. Live
   cursors and writers are move-only. The wire representation is unchanged.
 - Add `toPostcardInto` for owned and borrowed values. Use explicit
   ZigZag arithmetic and checked container sizes.
 
-## 1.0.0-rc
+## Historical 1.0.0-rc · Protocol 2 (superseded)
 
 - Add an MIT license and a Pnak manifest that pulls in Sersir.
 
