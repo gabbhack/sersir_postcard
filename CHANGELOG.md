@@ -2,6 +2,9 @@
 
 ## 1.0.0-rc.1 · Protocol 4
 
+- Add [the Postcard guide](docs/guide.md), [llms.txt](llms.txt) and
+  [runnable examples](examples/README.md) for byte layouts, borrowed
+  payloads, schema compatibility and variants.
 - Require Sersir Protocol 4 (`PositionalLayout`, `PositionalField`, `{.framedPresence.}`).
   Named-only schemas (`tag`/`content`, `untagged`, `omitNone`, `skipSerializeIf`) and
   `KindReader` codecs are statically rejected at specialization time.
