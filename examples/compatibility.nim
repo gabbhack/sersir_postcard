@@ -2,27 +2,27 @@ import std/[assertions, syncio]
 import sersir, sersir_postcard
 
 type
-  Sample {.serde.} = object
-    channel: uint16
-    delta: int16
-  Renamed {.serde.} = object
+  Reading {.serde.} = object
     sensor: uint16
-    offset: int16
+    celsius: int16
+  Renamed {.serde.} = object
+    device: uint16
+    temperature: int16
   Unsigned {.serde.} = object
-    channel: uint16
-    delta: uint16
+    sensor: uint16
+    celsius: uint16
 
-let sample = Sample(channel: 7, delta: -2)
 try:
-  let wire = [2'u8, 7, 3]
-  assert toPostcard(sample) == wire
-  let renamed = fromPostcard(wire, Renamed)
-  assert renamed.sensor == 7 and renamed.offset == -2
-  assert toPostcard(renamed) == wire
+  let data = toPostcard(Reading(sensor: 7, celsius: -12))
 
-  # The width still matches. Only the schema tells us how to read byte 3.
-  let changed = fromPostcard(wire, Unsigned)
-  assert changed.delta == 3
-  echo "The same bytes decode as ", sample.delta, " signed or ", changed.delta, " unsigned"
+  # A rename leaves the positions and types intact.
+  let same = fromPostcard(data, Renamed)
+  assert same.device == 7 and same.temperature == -12
+  assert toPostcard(same) == data
+
+  # The field count still matches, so a change of signedness goes undetected.
+  let wrong = fromPostcard(data, Unsigned)
+  assert wrong.celsius == 23
+  echo "Freezer ", same.device, ": ", same.temperature, " C read as ", wrong.celsius, " C"
 except SerdeFailure as failure:
   panic diagnostic(failure).message
