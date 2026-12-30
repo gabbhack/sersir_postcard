@@ -186,5 +186,12 @@ total items. A fresh `DecodeLimits()` removes that cap. Both the reader
 and the writer enforce hard ceilings of 128 open containers and 128
 consecutive present option flags.
 
+`fromPostcard` expects one value and rejects trailing data. For a known
+sequence of messages, import `sersir_postcard/reader`, create a single
+`reader(data, limits)`, and call `deserialize` with each message's schema
+in order. Call `finishRead()` after the last value. `maxInputBytes` applies
+to the entire slice and all messages share `maxTotalItems`. Discard the
+cursor on failure.
+
 [Compare the limits](https://github.com/gabbhack/sersir/blob/64c126ab8d16b4ae1adf5ace8e842cd4d8725036/docs/limits.md#bound-a-decode)
 or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/64c126ab8d16b4ae1adf5ace8e842cd4d8725036/docs/limits.md#find-the-failing-field).
