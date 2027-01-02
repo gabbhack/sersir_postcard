@@ -120,3 +120,13 @@ proc deserialize*[D: KindReader](d: var D; t: typedesc[Recipient]): Recipient {.
 var d = reader([1'u8])
 discard deserialize(d, Recipient)
 NIM
+reject overwriteInput "'input' is borrowed and cannot be mutated" <<'NIM'
+import sersir_postcard
+proc overwrite() =
+  var input = @[1'u8, 120]
+  try:
+    let doc = fromPostcardBorrowed(input, ByteSpan)
+    toPostcardInto(input, doc)
+  except SerdeFailure: discard
+overwrite()
+NIM
