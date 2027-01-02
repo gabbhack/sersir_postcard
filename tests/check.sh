@@ -19,6 +19,14 @@ for test in tests/t*.nim; do
   done
 done
 
+if [ "${1:-}" != --check-only ]; then
+  echo tests/writerheap.nim
+  for backend in c n; do
+    "$compiler" --silentMake --path:"$PWD/src" --path:"${SERSIR:-../sersir}/src" \
+      --nimcache:"$tmp/capped" "$backend" -d:nimMaxHeap=1 -d:nimHardenOutOfMem -r tests/writerheap.nim
+  done
+fi
+
 reject() {
   file="$tmp/$1.nim"
   cat > "$file"
@@ -119,4 +127,14 @@ proc deserialize*[D: KindReader](d: var D; t: typedesc[Recipient]): Recipient {.
   else: reject(wrongType, "expected chat ID or username")
 var d = reader([1'u8])
 discard deserialize(d, Recipient)
+NIM
+reject overwriteInput "'input' is borrowed and cannot be mutated" <<'NIM'
+import sersir_postcard
+proc overwrite() =
+  var input = @[1'u8, 120]
+  try:
+    let doc = fromPostcardBorrowed(input, ByteSpan)
+    toPostcardInto(input, doc)
+  except SerdeFailure: discard
+overwrite()
 NIM

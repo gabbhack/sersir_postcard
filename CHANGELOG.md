@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0-rc.3
+
+- Apply `DecodeLimits.maxDepth` to consecutive present options, up to
+  the existing ceiling of 128.
+- Reject negative cursor positions and counts and attempts to close
+  a container outside a frame.
+- Copy text and binary payloads in blocks. A failed buffer append raises
+  `SerdeFailure` with kind `outOfRange`, including for single-byte writes.
+  A failed `toPostcardInto` leaves the output empty.
+- Document [wire differences from Rust Postcard](docs/guide.md).
+  The encoding is unchanged.
+
 ## 1.0.0-rc.2
 
 - Document how to [read consecutive messages with one cursor](docs/guide.md#limit-device-messages).

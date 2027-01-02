@@ -27,7 +27,7 @@ Output: `Fan 2 set to 1200 rpm`
 
 ## Set the fan speed
 
-[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/start.md#install)
+[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/start.md#install)
 to run the controller above. Both ends share the `SetFan` definition.
 The receiver reads `fan` first and `rpm` second. Truncation, a mismatched
 field count or extra input fails the read. **Rust Postcard uses a different
@@ -122,11 +122,30 @@ except SerdeFailure as failure:
 | Native sums | Zero-based constructor index encoded as a signed integer, then the payload record. |
 | Explicit `case` objects | Active selectors in source order, then a record of the remaining active fields. Enum selectors use their wire strings. |
 
-[Flattened fields](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/annotations.md#transparent-wrappers-and-flat-records)
+[Flattened fields](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/annotations.md#transparent-wrappers-and-flat-records)
 occupy positions in the parent record. A symmetric skip removes the slot.
-[Options that require names](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/annotations.md#boundaries)
+[Options that require names](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/annotations.md#boundaries)
 fail at compile time. The reader relies on a minimum of one byte per
 value to reject impossible container lengths.
+
+### Differences from Rust Postcard
+
+The same schema can produce different bytes. For example, Rust Postcard
+encodes the `SetFan` value above as `02 b0 09`. Sersir adds the leading
+field count, producing `02 02 b0 09`. The table compares the default
+[Postcard wire format](https://postcard.jamesmunns.com/wire-format)
+and [Serde's fixed-size arrays](https://serde.rs/impl-serialize.html)
+with this adapter.
+
+| Schema | Sersir Postcard | Rust Postcard |
+| --- | --- | --- |
+| Record / struct | Active field count, then field values | Field values only |
+| Fixed `array[N, T]` or tuple | Element count, then elements | Elements only |
+| Scalar `uint8` or `byte` | Unsigned varint, e.g. 255 is `ff 01` | One byte, `ff` |
+| Scalar `int8` | ZigZag varint, e.g. −1 is `01` | One two's complement byte, `ff` |
+| Enum without payloads | Length-prefixed UTF-8 wire name | Unsigned `u32` varint variant index |
+| Native sum | ZigZag constructor index, then a record with its field count, even for an empty payload | Unsigned `u32` varint index, then the variant payload without a field count |
+| Varint decoding | Requires the shortest encoding | Accepts redundant groups within the type's byte and value limits |
 
 ## Borrow payloads and reuse output
 
@@ -150,29 +169,38 @@ except SerdeFailure as failure:
 
 Output: `Update size: 3`
 
-The [borrowing API](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/ownership.md#borrow-a-document)
-is unstable. Keep `input` alive and unchanged. To forward a matching
-update, pass the entire document to `toPostcardInto` with a separate buffer.
+The [borrowing API](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/ownership.md#borrow-a-document)
+is unstable. Keep `input` alive and unchanged. Use `fromPostcardBorrowed`
+for `TextSpan` and `ByteSpan`. A public `reader(input)` does not enable
+span reads, so `sersir.decodeBorrowed` with that cursor raises
+`unsupportedValue` when it encounters a span.
+
+To forward a matching update, pass the entire document to `toPostcardInto`
+with a separate buffer. If encoding fails, the buffer is empty and keeps
+its allocation for the next call. If the buffer cannot grow, even a
+single-byte write raises `SerdeFailure` with kind `outOfRange`.
 [borrowed.nim](../examples/borrowed.nim) shows the full transfer with size limits.
 
 ## Limit device messages
 
-Limit device names to eight UTF-8 bytes. The message carries positions,
-but the diagnostic can still tell you which field failed.
+Allow one record, one option flag and at most eight UTF-8 bytes in
+the device name. The diagnostic can still name the failing field even
+though the frame carries only positions.
 
 ```nim
-import std/syncio
+import std/[opt, syncio]
 import sersir, sersir_postcard
 
 type Device {.serde.} = object
-  name: string
+  name: Opt[string]
 
 var limits = DefaultPostcardLimits
+limits.maxDepth = 1
 limits.maxInputBytes = 256
 limits.maxStringBytes = 8
 
 try:
-  let data = toPostcard(Device(name: "fan-upstairs"))
+  let data = toPostcard(Device(name: some("fan-upstairs")))
   discard fromPostcard(data, Device, limits)
 except SerdeFailure as failure:
   let err = diagnostic(failure)
@@ -184,7 +212,10 @@ Output: `/name: length exceeds limit`
 Start from `DefaultPostcardLimits` to retain the cap of 1,000,000
 total items. A fresh `DecodeLimits()` removes that cap. Both the reader
 and the writer enforce hard ceilings of 128 open containers and 128
-consecutive present option flags.
+consecutive present option flags. On reads, `maxDepth` can lower each
+ceiling independently. A limit of two allows two nested containers and
+a run of two present options inside them. A limit of zero still permits
+scalars and absent options.
 
 `fromPostcard` expects one value and rejects trailing data. For a known
 sequence of messages, import `sersir_postcard/reader`, create a single
@@ -193,5 +224,5 @@ in order. Call `finishRead()` after the last value. `maxInputBytes` applies
 to the entire slice and all messages share `maxTotalItems`. Discard the
 cursor on failure.
 
-[Compare the limits](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/limits.md#bound-a-decode)
-or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/limits.md#find-the-failing-field).
+[Compare the limits](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/limits.md#bound-a-decode)
+or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/limits.md#find-the-failing-field).
