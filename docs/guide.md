@@ -177,7 +177,8 @@ span reads, so `sersir.decodeBorrowed` with that cursor raises
 
 To forward a matching update, pass the entire document to `toPostcardInto`
 with a separate buffer. If encoding fails, the buffer is empty and keeps
-its allocation for the next call.
+its allocation for the next call. If the buffer cannot grow, even a
+single-byte write raises `SerdeFailure` with kind `outOfRange`.
 [borrowed.nim](../examples/borrowed.nim) shows the full transfer with size limits.
 
 ## Limit device messages

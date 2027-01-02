@@ -22,37 +22,42 @@ func writer*(): PostcardWriter =
 
 template boundWriter(source: openArray[byte]): PostcardWriter = PostcardWriter(bound: true, input: source)
 
-func writeBool*(s: var PostcardWriter; x: bool) =
+func put(s: var PostcardWriter; b: byte) {.inline, raises: SerdeFailure.} =
+  let before = s.buf.len
+  s.buf.add b
+  if s.buf.len == before: reject(outOfRange, "cannot grow output buffer")
+
+func writeBool*(s: var PostcardWriter; x: bool) {.raises: SerdeFailure.} =
   ## Write zero for false or one for true.
   s.options = 0
-  s.buf.add byte(ord(x))
+  s.put byte(ord(x))
 
 func writePresence*(s: var PostcardWriter; present: bool) {.raises: SerdeFailure.} =
   ## Write an option flag and limit consecutive present flags to 128.
   presence(s.options, present)
-  s.buf.add byte(ord(present))
+  s.put byte(ord(present))
 
-func writeUInt*(s: var PostcardWriter; x: uint64) =
+func writeUInt*(s: var PostcardWriter; x: uint64) {.raises: SerdeFailure.} =
   ## Write the shortest unsigned base-128 varint.
   s.options = 0
   var n = x
   while n >= 128:
-    s.buf.add byte((n and 127) or 128)
+    s.put byte((n and 127) or 128)
     n = n shr 7
-  s.buf.add byte(n)
+  s.put byte(n)
 
-func writeInt*(s: var PostcardWriter; x: int64) =
+func writeInt*(s: var PostcardWriter; x: int64) {.raises: SerdeFailure.} =
   ## Write a ZigZag-encoded signed varint.
   # ZigZag in unsigned arithmetic, including low(int64).
   if x < 0: s.writeUInt((uint64(not x) shl 1) or 1'u64)
   else: s.writeUInt(uint64(x) shl 1)
 
-func littleEndian(s: var PostcardWriter; bits: uint64; width: int) =
+func littleEndian(s: var PostcardWriter; bits: uint64; width: int) {.raises: SerdeFailure.} =
   s.options = 0
   for i in 0 ..< width:
-    s.buf.add byte((bits shr (i * 8)) and 255)
+    s.put byte((bits shr (i * 8)) and 255)
 
-func writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) =
+func writeFloat*[F: SomeFloat](s: var PostcardWriter; x: F) {.raises: SerdeFailure.} =
   ## Write the original IEEE 754 bits in little-endian order.
   when F is float32: s.littleEndian(uint64(floatBits(float32(x))), 4)
   else: s.littleEndian(floatBits(float64(x)), 8)
