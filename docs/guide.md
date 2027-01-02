@@ -27,7 +27,7 @@ Output: `Fan 2 set to 1200 rpm`
 
 ## Set the fan speed
 
-[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/start.md#install)
+[Install Sersir Postcard](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/start.md#install)
 to run the controller above. Both ends share the `SetFan` definition.
 The receiver reads `fan` first and `rpm` second. Truncation, a mismatched
 field count or extra input fails the read. **Rust Postcard uses a different
@@ -122,9 +122,9 @@ except SerdeFailure as failure:
 | Native sums | Zero-based constructor index encoded as a signed integer, then the payload record. |
 | Explicit `case` objects | Active selectors in source order, then a record of the remaining active fields. Enum selectors use their wire strings. |
 
-[Flattened fields](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/annotations.md#transparent-wrappers-and-flat-records)
+[Flattened fields](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/annotations.md#transparent-wrappers-and-flat-records)
 occupy positions in the parent record. A symmetric skip removes the slot.
-[Options that require names](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/annotations.md#boundaries)
+[Options that require names](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/annotations.md#boundaries)
 fail at compile time. The reader relies on a minimum of one byte per
 value to reject impossible container lengths.
 
@@ -169,7 +169,7 @@ except SerdeFailure as failure:
 
 Output: `Update size: 3`
 
-The [borrowing API](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/ownership.md#borrow-a-document)
+The [borrowing API](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/ownership.md#borrow-a-document)
 is unstable. Keep `input` alive and unchanged. Use `fromPostcardBorrowed`
 for `TextSpan` and `ByteSpan`. A public `reader(input)` does not enable
 span reads, so `sersir.decodeBorrowed` with that cursor raises
@@ -224,5 +224,5 @@ in order. Call `finishRead()` after the last value. `maxInputBytes` applies
 to the entire slice and all messages share `maxTotalItems`. Discard the
 cursor on failure.
 
-[Compare the limits](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/limits.md#bound-a-decode)
-or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/limits.md#find-the-failing-field).
+[Compare the limits](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/limits.md#bound-a-decode)
+or [look up a diagnostic](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/docs/limits.md#find-the-failing-field).

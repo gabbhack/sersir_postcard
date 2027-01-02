@@ -1,6 +1,6 @@
 # Contributing to Sersir Postcard
 
-Start with [the common checks](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/CONTRIBUTING.md#test-one-adapter).
+Start with [the common checks](https://github.com/gabbhack/sersir/blob/3df11abb53214a7825e2b059308e8761a2c6d20c/CONTRIBUTING.md#test-one-adapter).
 For schema changes, exercise both the previous layout and the new layout
 against the same frame.
 
