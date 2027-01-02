@@ -15,7 +15,7 @@
 ## Install
 
 Create a controller project in a new directory with
-[Nimony and Pnak](https://github.com/gabbhack/sersir/blob/64c126ab8d16b4ae1adf5ace8e842cd4d8725036/docs/compiler.md).
+[Nimony and Pnak](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/compiler.md).
 
 ```sh
 echo 'requires "https://github.com/gabbhack/sersir_postcard"' >> app.nimble
@@ -56,6 +56,6 @@ in the file or transport header so the receiver can choose the right model.
 
 - [Send a command](docs/guide.md#set-the-fan-speed) · [Dispatch different commands](examples/variants.nim)
 - [Forward a payload](examples/borrowed.nim) · [Set limits](docs/guide.md#limit-device-messages) · [Wire format](docs/guide.md#wire-format)
-- [Write a codec](https://github.com/gabbhack/sersir/blob/64c126ab8d16b4ae1adf5ace8e842cd4d8725036/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
+- [Write a codec](https://github.com/gabbhack/sersir/blob/5b3984ab14894e2879903ced3c46c3feb0b72852/docs/codecs.md) · [Contributing](CONTRIBUTING.md)
 
-[1.0.0-rc.1](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)
+[1.0.0-rc.2](CHANGELOG.md) · [Protocol 4](sersir_postcard.nimble) · [MIT](LICENSE)
